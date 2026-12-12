@@ -1,26 +1,41 @@
-# WinUI on Web Gallery
+# WinUI on Web 示例库
 
-这是独立的控件演示项目。Gallery 的页面、模板和演示控件放在此项目中。通用控件只通过 winuionweb npm 包加载。
+简体中文 · [English](README.en.md)
 
-## 从当前仓库构建
+[在线打开示例库](https://furry-xiyi.github.io/WinUIonWeb-Gallery/) · [控件库源码](https://github.com/Furry-Xiyi/WinUIonWeb)
 
-~~~sh
-npm --prefix ../WinUIonWeb ci
-npm run pack:controls
-npm ci
+这是用于浏览和测试 WinUI on Web 控件的示例应用。可以查看示例的 XAML、操作控件并切换主题；示例库本身也使用打包后的 `winuionweb`，不直接引用控件库源码。
+
+## 可以体验什么
+
+- 从导航栏浏览控件、设计资源、动画和辅助功能，查看每项示例的源码。
+- 切换深浅主题和语言，比较相同控件在不同设置下的表现。
+- 在浏览器里运行网页支持的示例。Windows 原生窗口、原生通知和任务栏徽章等功能依赖桌面壳；网页版会标明哪些 API 不可用。
+
+项目以 [Microsoft WinUI Gallery](https://github.com/microsoft/WinUI-Gallery) 为参考，不是微软官方应用，也不要求安装 WinUI 来访问网页版。
+
+## 本地运行
+
+使用 Node.js 24（与 Pages 构建一致）和 npm。在同一个父目录检出两个仓库，保留下面的目录名：
+
+```sh
+git clone https://github.com/Furry-Xiyi/WinUIonWeb.git WinUIonWeb
+git clone https://github.com/Furry-Xiyi/WinUIonWeb-Gallery.git WinUIonWebGallery
+npm --prefix WinUIonWeb ci
+npm --prefix WinUIonWebGallery run pack:controls
+cd WinUIonWebGallery
+npm install "winuionweb@file:../WinUIonWeb/artifacts/winuionweb.tgz" --force
 npm run dev
-~~~
+```
 
-pack:controls 用 npm pack 生成 ../WinUIonWeb/artifacts/winuionweb.tgz（已忽略，不提交）。npm ci 安装实际的 tarball，不使用源码链接或构建别名。修改控件后需重新打包、安装。
+打开 Vite 输出的本地地址。修改控件库后，重新执行 `npm run pack:controls` 和上面的安装命令，再重启开发服务器。`npm run build` 生成生产版到 `dist/`，`npm run preview` 可以先在本地检查。
 
-生产构建：npm run build。输出：dist/。本地和桌面默认使用 /WinUIonWeb/；Pages 构建使用 /WinUIonWeb-Gallery/。
+## 发布到 GitHub Pages
 
-更新依赖时，保持 package-lock.json 内 node_modules/winuionweb 的本地 tarball 条目不固定 integrity（每次构建生成不同的 tarball）；其他依赖照常锁定完整性。
+本仓库通过 [GitHub Actions](.github/workflows/deploy.yml) 构建和发布。工作流检出指定版本的控件库，打成 npm 包后再构建 Gallery。站点以 `/WinUIonWeb-Gallery/` 为基路径；请勿用这份 Pages 构建替换桌面壳使用的本地构建。
 
-## 独立项目与部署
+如果你只是想在自己的应用里使用控件，请看 [WinUI on Web 控件库](https://github.com/Furry-Xiyi/WinUIonWeb) 的接入方式。
 
-`WinUIonWeb`（控件库）、`WinUIonWebGallery`（本站）、`WinUIonWebDesktop`（Electron）是同级目录。可从 `WinUIonWebGallery.slnx` 启动本站。浏览器版本无 Electron 依赖，桌面原生通知和徽章只在宿主加载时启用。
+## 许可证
 
-本地地址为 `http://localhost:63179/WinUIonWeb/`。公开示例库部署在 [GitHub Pages](https://furry-xiyi.github.io/WinUIonWeb-Gallery/)，仅由 Gallery 仓库发布。Pages 的 Source 选择 GitHub Actions；推送 `master` 或手动运行部署工作流即可发布。工作流从固定提交构建控件 npm 包，只校验这份本地 tarball 的新摘要，其他 npm 依赖仍使用锁定版本。如果控件库改为私有仓库，需要在 Gallery 仓库设置只读的 `WINUI_ON_WEB_LIBRARY_TOKEN`。
-
-重新打包控件后，如果开发服务器仍在运行，先停止 Gallery，再重新安装 tarball，并运行 `npm run dev -- --force`。保留版本号重打本地包时，强制启动可清除旧的预打包缓存。
+示例库项目代码采用 [MIT](LICENSE)。参考示例、图标、声音等第三方资源的来源和许可见 [第三方声明](THIRD_PARTY_NOTICES.md)。
