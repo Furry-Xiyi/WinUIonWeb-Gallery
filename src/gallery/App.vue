@@ -11,7 +11,7 @@
     :style="{ '--GallerySearchMinWidth': titlebarSearchMinWidth + 'px' }"
     AutoRefreshDragRegions="True"
     PreferredHeightOption="Tall"
-    :IsCaptionButtonsVisible="!desktopHost || desktopHost.Platform === 'win32'"
+    :IsCaptionButtonsVisible="!isGitHubPages && (!desktopHost || desktopHost.Platform === 'win32')"
     :CaptionButtonsFramework="desktopHost?.Platform === 'win32' ? 'Electron' : 'Tauri'"
     Title="{x:Bind appTitle}"
     IsBackButtonVisible="{x:Bind canGoBack, Mode=OneWay}"
@@ -168,7 +168,7 @@ import { searchAll } from './searchIndex';
 
 import { useI18n } from 'winuionweb/runtime';
 import { syncPwaWindowChrome } from 'winuionweb/api';
-import { applicationWindowBackdropKey, ElementSoundKind, ElementSoundPlayer, ElementSoundPlayerState, ElementSpatialAudioMode } from 'winuionweb/api';
+import { applicationWindowBackdropKey, ElementSoundPlayer, ElementSoundPlayerState, ElementSpatialAudioMode } from 'winuionweb/api';
 import { multipleWindowManagerKey } from 'winuionweb/api';
 import { DefaultNavigationTransitionInfo, NavigationTrigger_BackNavigatingTo, NavigationTrigger_NavigatingTo, normalizeNavigationTransitionInfo, parseNavigationTransitionInfo, stringifyNavigationTransitionInfo } from 'winuionweb/runtime';
 
@@ -262,6 +262,7 @@ const officialExampleTags = new Set(['pagercontrol', 'layoutpanel', 'annotatedsc
 const usesOfficialExampleLayout = computed(() => officialExampleTags.has(currentPage.value));
 const hasControlPageHeader = computed(() => !sectionTags.has(currentPage.value)
   && !['home', 'settings', 'search'].includes(currentPage.value));
+const isGitHubPages = import.meta.env.MODE === 'github-pages';
 const navPosition = ref(readStoredSetting('winui-nav-position', 'Auto', ['Auto', 'Top', 'Left', 'LeftCompact', 'LeftMinimal']));
 const uiSoundsEnabled = ref(readStoredSetting('winui-ui-sounds', 'false', ['true', 'false']) === 'true');
 const isTopNavMode = computed(() => navPosition.value === 'Top');
@@ -986,9 +987,6 @@ const onNavigationItemInvoked = (sender, args) => {
   if (!item) return;
   const tag = item.Tag;
   if (!tag) return;
-  if (uiSoundsEnabled.value) {
-    void ElementSoundPlayer.Play(ElementSoundKind.Invoke).catch(() => {});
-  }
   void navigate(tag, navigationTransitionInfo.value);
 };
 const onBackRequested = () => {
@@ -1173,6 +1171,10 @@ watch(() => route.fullPath, closeCompactSearch);
     width: 100%;
     z-index: 1000;
   }
+
+  /* Keyboard focus outlines can extend below the fixed caption row.
+     Keep horizontal clipping and the search lane's own clipping intact. */
+  .win-grid.win-titlebar.gallery-titlebar { overflow: clip visible; }
 
   .gallery-titlebar-content {
     width: 100%;
@@ -1460,6 +1462,14 @@ watch(() => route.fullPath, closeCompactSearch);
   .grid-img {
     width: 100%;
     height: 130px;
+  }
+
+  /* These are page layout viewports, not keyboard navigation targets.
+     Keep focus rings on the controls (including nested scroll demos). */
+  .page-view:focus,
+  .page-view :is(.gallery-page-scroll, .gallery-home-scroll, .settings-page-scroll, .color-section-scroll)
+    > .win-scroll-viewer-viewport:focus {
+    outline: none;
   }
 
   .page-view {

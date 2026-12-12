@@ -24,7 +24,7 @@
           <ControlExample x:Name="Example3" SampleDefinition="Sound\PlaySpecificSystemSound.txt"
             :HeaderText="labels.playSpecific" :Theme="pageTheme">
             <StackPanel Orientation="Vertical" Spacing="5" HorizontalAlignment="Left">
-              <Button v-for="([kind, name, zh], index) in sounds" :key="kind" :Tag="String(index)"
+              <Button ElementSoundMode="Off" v-for="([kind, name, zh], index) in sounds" :key="kind" :Tag="String(index)"
                 :Content="'▶ ' + soundLabel(name, zh)" :aria-label="soundLabel(name, zh)"
                 @Click="play(kind)" />
               <TextBlock v-if="playbackMessage" :Text="playbackMessage" role="status" TextWrapping="Wrap" />

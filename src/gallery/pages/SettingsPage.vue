@@ -59,7 +59,9 @@
               :Description="t('settings.sound.description')"
               HeaderIcon="&#xE767;"
               Height="70">
-              <ToggleSwitch v-model:IsOn="uiSoundsEnabled" :aria-label="t('settings.sound.title')" />
+              <template #Content>
+                <ToggleSwitch v-model:IsOn="uiSoundsEnabled" :aria-label="t('settings.sound.title')" />
+              </template>
             </SettingsCard>
             <Expander
               Height="70"

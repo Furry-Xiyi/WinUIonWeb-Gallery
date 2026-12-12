@@ -32,7 +32,7 @@ npm run dev
 
 ## 发布到 GitHub Pages
 
-本仓库通过 [GitHub Actions](.github/workflows/deploy.yml) 构建和发布。工作流检出指定版本的控件库，打成 npm 包后再构建 Gallery。站点以 `/WinUIonWeb-Gallery/` 为基路径；请勿用这份 Pages 构建替换桌面壳使用的本地构建。
+示例库通过 [GitHub Actions](.github/workflows/deploy.yml) 部署。工作流从固定提交打包并安装 npm 控件包，再用 GitHub Pages 模式构建；网站使用 `/WinUIonWeb-Gallery/` 基路径，不显示 Windows 标题栏三按钮。桌面壳继续用默认构建。
 
 如果你只是想在自己的应用里使用控件，请看 [WinUI on Web 控件库](https://github.com/Furry-Xiyi/WinUIonWeb) 的接入方式。
 

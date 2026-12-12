@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import { preview } from 'vite'
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright')
+const server=await preview({preview:{host:'127.0.0.1',port:0}})
+const url='http://127.0.0.1:'+server.httpServer.address().port+'/WinUIonWeb/#/'
+const browser=await chromium.launch({channel:'msedge'})
+try {
+ const p=await browser.newPage({viewport:{width:1440,height:950}})
+ await p.goto(url+'gridview')
+ await p.locator('.content-dialog-close').first().click()
+ const cells=p.locator('.win-grid-scroll-viewer').first().locator('.win-grid-item')
+ await cells.first().focus()
+ await p.keyboard.press('PageDown')
+ await p.waitForFunction(()=>[...document.querySelector('.win-grid-scroll-viewer').querySelectorAll('.win-grid-item')].indexOf(document.activeElement)>0)
+ await p.keyboard.press('PageUp')
+ await p.waitForFunction(()=>document.activeElement===document.querySelector('.win-grid-scroll-viewer .win-grid-item'))
+ await p.goto(url+'tableview')
+ const table=p.locator('.tv[aria-rowcount="1001"]').first()
+ const first=table.locator('[aria-rowindex="2"] [role="gridcell"]').first()
+ await first.focus()
+ const row=()=>p.evaluate(()=>Number(document.activeElement?.closest('[aria-rowindex]')?.getAttribute('aria-rowindex')))
+ const count=Number(await table.getAttribute('aria-rowcount'))
+ assert.ok(count>10)
+ const waitRow=n=>p.waitForFunction(n=>Number(document.activeElement?.closest('[aria-rowindex]')?.getAttribute('aria-rowindex'))===n,n)
+ await p.keyboard.press('PageDown')
+ await p.waitForFunction(()=>Number(document.activeElement?.closest('[aria-rowindex]')?.getAttribute('aria-rowindex'))>2)
+ const paged=await row(); assert.ok(paged<count)
+ await p.keyboard.press('End'); await waitRow(count)
+ await p.keyboard.press('ArrowDown'); await waitRow(count)
+ await p.keyboard.press('Home'); await waitRow(2)
+ console.log('GridView paging and TableView virtual-row paging, Home, End and edge focus passed')
+} finally {await browser.close(); await new Promise(resolve=>server.httpServer.close(resolve))}

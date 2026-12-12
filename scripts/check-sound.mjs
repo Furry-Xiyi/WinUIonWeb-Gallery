@@ -47,6 +47,8 @@ try {
     assert.equal(await page.evaluate(() => window.played.length), 0)
     await soundToggle.click()
     assert.equal(await spatialToggle.isEnabled(), true)
+    await page.waitForFunction(() => window.played.length === 1)
+    await page.evaluate(() => { window.played.length = 0 })
     const clips = [4276, 48978, 79024, 61358, 35328, 30956, 63538]
     for (const [index, label] of labels.entries()) {
       await samples.nth(2).getByRole('button', { name: label, exact: true }).click()
@@ -55,6 +57,8 @@ try {
       assert.ok(Math.abs(clip.frames / clip.rate - clips[index] / 96000) < 0.0001)
     }
     await spatialToggle.click()
+    await page.waitForFunction(() => window.played.length === 8)
+    await page.evaluate(() => { window.played.pop(); window.panners.length = 0 })
     await play.click()
     await page.waitForFunction(() => window.played.length === 8)
     assert.deepEqual(await page.evaluate(() => window.panners.map(panner => panner.panningModel)), ['HRTF'])

@@ -32,7 +32,7 @@ Open the local address printed by Vite. After changing the control library, run 
 
 ## Deploy to GitHub Pages
 
-This repository publishes through [GitHub Actions](.github/workflows/deploy.yml). The workflow checks out a pinned revision of the control library, packs it, and then builds the Gallery. The hosted site uses the base path `/WinUIonWeb-Gallery/`; use the default local build for the desktop host instead of the Pages build.
+This repository publishes through [GitHub Actions](.github/workflows/deploy.yml). The workflow packs a pinned control library revision and installs the resulting npm archive before building in GitHub Pages mode, without Windows caption buttons. The hosted site uses the base path `/WinUIonWeb-Gallery/`; use the default local build for the desktop host instead of the Pages build.
 
 If you want to use the controls in your own app, start with the [WinUI on Web control library](https://github.com/Furry-Xiyi/WinUIonWeb).
 

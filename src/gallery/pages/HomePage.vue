@@ -18,7 +18,10 @@
         <StackPanel class="home-header-tiles">
           <HomeHeaderTile v-for="tile in HeaderTiles" :key="tile.UniqueId"
                           :Title="tile.Title" :Description="tile.Description" :Link="tile.Link">
-            <Viewbox v-if="tile.UniqueId === 'github'" Width="24" Height="24" HorizontalAlignment="Left">
+            <Image v-if="tile.UniqueId === 'author'" class="home-header-author-avatar"
+                   :Source="authorAvatar" Width="24" Height="24" Stretch="UniformToFill" alt=""
+                   IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+            <Viewbox v-else-if="tile.UniqueId === 'github'" Width="24" Height="24" HorizontalAlignment="Left">
               <PathIcon :Data="GITHUB_ICON_PATH" Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
             </Viewbox>
             <FontIcon v-else :Glyph="tile.Icon" FontSize="24" Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
@@ -81,6 +84,7 @@ import { SwitchPresenter } from 'winuionweb';
 import { Case } from 'winuionweb';
 import { FontIcon, Image, PathIcon } from 'winuionweb';
 import projectIcon from '../../assets/AppIcon-192.png';
+import authorAvatar from '../../assets/Furry-Xiyi-Avatar.jpg';
 import HomeHeaderTile from '../components/HomeHeaderTile.vue';
 import GalleryItemsGrid from '../components/GalleryItemsGrid.vue';
 import { useI18n } from 'winuionweb/runtime';
@@ -142,6 +146,7 @@ provide(xamlScopeKey, { FavoritesImage,
 .home-page-header { min-width: 0; padding: 32px clamp(16px, 4%, 36px) 0; }
 .home-header-copy { min-width: 0; }
 .home-header-project-icon { margin-bottom: 6px; }
+.home-header-author-avatar { border-radius: 50%; overflow: hidden; }
 .home-header-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; min-width: 0; }
 .home-switch-presenter { position: relative; min-width: 0; margin: 0 36px 36px; }
 .home-filter-bar { max-width: calc(100% - 36px); }

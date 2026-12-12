@@ -329,7 +329,7 @@ export default {
   "app.unofficial-notice.title": "非官方项目提示",
   "app.unofficial-notice.message": "WinUI on Web 是独立开发的非官方网页项目，并非 Microsoft、Windows App SDK 或 WinUI 官方产品，也未获得 Microsoft 的官方认可或支持。来源链接、许可证及完整法律声明见“设置 > 关于”。",
   "app.unofficial-notice.acknowledge": "我知道了",
-  "app.version": "2026.1213.2.0",
+  "app.version": "2026.1213.5.0",
   "app.author": "惜忆想睡觉",
   "search.placeholder": "搜索控件和示例...",
   "search.no-results": "没有匹配搜索内容的结果。",

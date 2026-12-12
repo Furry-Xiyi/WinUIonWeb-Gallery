@@ -26,6 +26,40 @@ try {
     ])
     assert.ok(await links.first().getByText(locale === 'zh-CN' ? '惜忆' : 'Furry-Xiyi', { exact: true }).isVisible())
     assert.ok(await links.last().getByText(locale === 'zh-CN' ? '微软开发指南' : 'Microsoft development guidelines').isVisible())
+    const avatar = links.first().locator('.home-header-author-avatar img')
+    await avatar.waitFor()
+    const image = await avatar.evaluate(el => ({ local: el.src.startsWith(location.origin) || el.src.startsWith("data:image/jpeg;"), decoded: el.complete && el.naturalWidth > 0 }))
+    assert.deepEqual(image, { local: true, decoded: true })
+    assert.equal(await links.locator('.home-header-author-avatar').count(), 1)
+    const corners = links.locator('.win-home-header-tile-corner')
+    assert.equal(await corners.count(), 3)
+    assert.deepEqual(await corners.allTextContents(), Array(3).fill(String.fromCharCode(0xe7ac)))
+    const topRight = await corners.evaluateAll(elements => elements.every(element => {
+      const glyph = element.querySelector('.win-font-icon-glyph')
+      const box = glyph.getBoundingClientRect()
+      const link = element.closest('a').getBoundingClientRect()
+      return box.width > 0 && box.height > 0 && link.right - box.right >= 10 && link.right - box.right <= 20
+        && box.top - link.top >= 10 && box.top - link.top <= 20
+    }))
+    assert.equal(topRight, true, 'each glyph occupies its card top-right')
+    const glyphHasInk = await corners.first().locator('.win-font-icon-glyph').evaluate(async el => {
+      const family = getComputedStyle(el).fontFamily
+      const glyph = el.textContent
+      await document.fonts.load('24px ' + family, glyph)
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 48
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.font = '24px ' + family
+      function draw(text) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.fillText(text, 2, 32)
+        return ctx.getImageData(0, 0, canvas.width, canvas.height).data.filter((_, i) => i % 4 === 3)
+      }
+      const actual = draw(glyph)
+      const missing = draw(String.fromCodePoint(0xf8ff))
+      return family.includes('WinUIOnWeb Fluent Icons') && actual.some(alpha => alpha > 0) && actual.some((alpha, i) => alpha !== missing[i])
+    })
+    assert.equal(glyphHasInk, true, 'E7AC resolves to icon ink, not a missing glyph')
     const result = await header.evaluate(el => {
       const links = [...el.querySelectorAll('a')]
       const obscured = links.some(link => {
@@ -38,7 +72,7 @@ try {
     })
     assert.deepEqual(result, { obscured: false, columns: expectedColumns }, 'layout at ' + width)
     assert.deepEqual(errors, [])
-    console.log('Home:', locale, width, expectedColumns, 'clickable columns; correct author, repo, docs')
+    console.log('Home:', locale, width, expectedColumns, 'clickable columns; local avatar and all 3 E7AC glyphs rendered')
     await page.close()
   }
 } finally {

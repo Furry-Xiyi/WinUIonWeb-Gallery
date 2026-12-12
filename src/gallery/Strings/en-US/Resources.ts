@@ -329,7 +329,7 @@ export default {
   "app.unofficial-notice.title": "Unofficial project notice",
   "app.unofficial-notice.message": "WinUI on Web is an independent, unofficial web project. It is not an official Microsoft, Windows App SDK, or WinUI product, and Microsoft does not endorse or support it. See Settings > About for source links, licenses, and the full legal notice.",
   "app.unofficial-notice.acknowledge": "I understand",
-  "app.version": "2026.1213.2.0",
+  "app.version": "2026.1213.5.0",
   "app.author": "惜忆想睡觉",
   "search.placeholder": "Search controls and samples...",
   "search.no-results": "No results match your search.",

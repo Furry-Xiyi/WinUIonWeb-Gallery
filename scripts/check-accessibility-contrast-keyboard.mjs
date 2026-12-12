@@ -51,6 +51,33 @@ try{
   await page.keyboard.press('ArrowRight'); assert.equal(await focus(),l("Mash 'em",'压成泥'))
   await page.keyboard.press('Home'); assert.equal(await focus(),l("Mash 'em",'压成泥'))
   await page.keyboard.press('Tab'); assert.equal(await focus(),l("Stick 'em in a stew",'放进炖菜'))
+  const colors=page.getByRole('listbox',{name:l('Colors','颜色'),exact:true})
+  const rows=colors.getByRole('option')
+  await colors.scrollIntoViewIfNeeded()
+  await rows.first().evaluate(el=>el.focus({preventScroll:true}))
+  const ancestorScroll=()=>colors.evaluate(el=>{
+   const offsets=[]
+   for(let ancestor=el.parentElement;ancestor;ancestor=ancestor.parentElement){
+    if(ancestor.scrollHeight>ancestor.clientHeight || ancestor.scrollWidth>ancestor.clientWidth)
+      offsets.push([ancestor.scrollLeft,ancestor.scrollTop])
+   }
+   return offsets
+  })
+  const initialScroll=await ancestorScroll()
+  assert(initialScroll.some(([,top])=>top>0),'Demo must be inside a scrolled page for the boundary regression')
+  for(const [key,index] of [['ArrowUp',0],['Home',0],['PageUp',0],['ArrowDown',1],['ArrowLeft',1],['ArrowRight',1],['End',3],['ArrowDown',3],['PageDown',3],['PageUp',0],['PageDown',3],['ArrowUp',2],['Home',0]]){
+   await page.keyboard.press(key)
+   assert(await rows.nth(index).evaluate(el=>el===document.activeElement),key+' did not focus row '+index)
+  }
+  await page.waitForTimeout(300) // Allow any leaked Chromium scroll animation to finish.
+  assert.deepEqual(await ancestorScroll(),initialScroll,'Navigation keys scrolled the surrounding page')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Escape')
+  assert(await rows.nth(1).evaluate(el=>el===document.activeElement),'Escape was intercepted')
+  await page.keyboard.press('Tab')
+  assert(!await colors.evaluate(el=>el.contains(document.activeElement)),'Tab must leave the list')
+  await page.keyboard.press('Shift+Tab')
+  assert(await rows.nth(1).evaluate(el=>el===document.activeElement),'Shift+Tab should re-enter at the remembered row')
   const rectangle=page.locator('[data-keyboard-color]')
   await page.keyboard.press('Control+b')
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-keyboard-color]')).backgroundColor==='rgb(0, 0, 255)')
@@ -68,6 +95,6 @@ try{
   await page.waitForFunction(name=>document.querySelector('.keyboard-access-announcement').textContent.trim()===name,l('New','新建'))
   assert.deepEqual(errors,[])
   await page.close()
-  console.log(locale+': threshold checks, manual/automatic tab order, XY focus, accelerator and nested access key passed')
+  console.log(locale+': threshold checks, manual/automatic tab order, ListView navigation/scroll isolation, XY focus, accelerator and nested access key passed')
  }
 }finally{await browser.close(); if('close' in server)await server.close();else await new Promise(resolve=>server.httpServer.close(resolve))}
