@@ -1,4 +1,4 @@
-name: Build and deploy Gallery to GitHub Pages
+name: Deploy Gallery to GitHub Pages
 
 on:
   workflow_dispatch:
@@ -6,23 +6,30 @@ on:
     branches: [master, main]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: gallery-pages
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
+    if: github.repository == 'Furry-Xiyi/WinUIonWeb-Gallery'
     runs-on: ubuntu-latest
     steps:
       - name: Check out Gallery
         uses: actions/checkout@v4
         with:
           path: WinUIonWebGallery
+          persist-credentials: false
       - name: Check out the controls project
         uses: actions/checkout@v4
         with:
-          repository: ${{ vars.WINUI_ON_WEB_LIBRARY_REPOSITORY || 'Furry-Xiyi/WinUIonWeb' }}
-          ref: ${{ vars.WINUI_ON_WEB_LIBRARY_REF || '' }}
+          repository: Furry-Xiyi/WinUIonWeb
+          ref: a37367bafd995778fe2e995f41c5c1ef812a2117
           token: ${{ secrets.WINUI_ON_WEB_LIBRARY_TOKEN || github.token }}
           path: WinUIonWeb
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -32,16 +39,42 @@ jobs:
           npm --prefix WinUIonWebGallery run pack:controls
       - name: Install Gallery from the controls tarball
         working-directory: WinUIonWebGallery
-        run: npm ci
+        run: |
+          node --input-type=module <<'JS'
+          import { createHash } from 'node:crypto'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const lockPath = 'package-lock.json'
+          const archive = '../WinUIonWeb/artifacts/winuionweb.tgz'
+          const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
+          const entry = lock.packages['node_modules/winuionweb']
+          if (entry.resolved !== 'file:' + archive) throw new Error('Unexpected controls package source')
+          // The package is rebuilt from the pinned source on this runner.
+          entry.integrity = 'sha512-' + createHash('sha512').update(readFileSync(archive)).digest('base64')
+          writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n')
+          JS
+          npm ci
       - name: Build Gallery
         working-directory: WinUIonWebGallery
         env:
-          GALLERY_BASE_PATH: ${{ vars.GALLERY_BASE_PATH || format('/{0}/', github.event.repository.name) }}
+          GALLERY_BASE_PATH: /WinUIonWeb-Gallery/
           VITE_GALLERY_SOURCE_ROOT: ${{ format('https://github.com/{0}/blob/{1}/src/gallery/pages/', github.repository, github.sha) }}
         run: npm run build
-      - name: Deploy Gallery to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
+      - name: Upload compiled site
+        uses: actions/upload-pages-artifact@v3
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./WinUIonWebGallery/dist
-          publish_branch: gh-pages
+          path: WinUIonWebGallery/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy Gallery
+        id: deployment
+        uses: actions/deploy-pages@v4
