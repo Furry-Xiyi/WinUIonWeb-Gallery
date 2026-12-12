@@ -1,0 +1,186 @@
+<template>
+  <div class="typography-row" :class="{ 'has-background': background }">
+    <div class="row-content">
+      <div class="example-cell">
+        <span class="example-text" :class="styleClass">{{ example }}</span>
+      </div>
+      <div class="font-cell">
+        <span class="cell-text">{{ variableFont }}</span>
+      </div>
+      <div class="size-cell">
+        <span class="cell-text">{{ sizeLineHeight }}</span>
+      </div>
+      <div class="style-cell">
+        <span class="resource-text">{{ resourceName }}</span>
+        <Button Style="{StaticResource SubtleButtonStyle}" Width="32" Height="32" MinWidth="32" Padding="0"
+          class="copy-button"
+          :aria-label="`Copy ${resourceName}`"
+          v-bind="{ 'ToolTipService.ToolTip': `Copy ${resourceName}` }"
+          @Click="copyToClipboard">
+          <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+        </Button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { Button, FontIcon } from 'winuionweb'
+import { writeClipboardText } from 'winuionweb/system'
+const props = defineProps({
+  example: { type: String, required: true },
+  variableFont: { type: String, required: true },
+  sizeLineHeight: { type: String, required: true },
+  resourceName: { type: String, required: true },
+  styleClass: { type: String, required: true },
+  background: { type: Boolean, default: false }
+});
+
+const copyToClipboard = async () => {
+  try {
+    await writeClipboardText(props.resourceName);
+  } catch (err) {
+    console.error('Failed to copy:', err);
+  }
+};
+</script>
+
+<style scoped>
+.typography-row {
+  min-height: 68px;
+  background: transparent;
+  transition: background 0.2s;
+}
+
+.typography-row.has-background {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-radius: 4px;
+}
+
+.typography-row.has-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--CardBackgroundFillColorDefaultBrush);
+}
+
+.row-content {
+  display: grid;
+  grid-template-columns: 272px 136px 112px 194px auto;
+  gap: 0;
+  padding: 12px 0;
+  align-items: center;
+}
+
+.example-cell {
+  padding-left: 16px;
+}
+
+.example-text {
+  color: var(--TextFillColorPrimaryBrush);
+}
+
+/* Typography styles matching WinUI */
+.example-text.caption {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.example-text.body {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.example-text.body-strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.example-text.body-large {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.example-text.body-large-strong {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.example-text.subtitle {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.example-text.title {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 36px;
+}
+
+.example-text.title-large {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 52px;
+}
+
+.example-text.display {
+  font-size: 68px;
+  font-weight: 600;
+  line-height: 92px;
+}
+
+.cell-text {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--TextFillColorPrimaryBrush);
+}
+
+.style-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-text {
+  font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--TextFillColorPrimaryBrush);
+  user-select: text;
+}
+
+.copy-button { margin-left: 4px; }
+
+@media (max-width: 768px) {
+  .row-content {
+    grid-template-columns: 200px 120px 100px 150px auto;
+  }
+
+  .example-text.display {
+    font-size: 48px;
+    line-height: 64px;
+  }
+
+  .example-text.title-large {
+    font-size: 32px;
+    line-height: 42px;
+  }
+
+  .example-text.title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+</style>

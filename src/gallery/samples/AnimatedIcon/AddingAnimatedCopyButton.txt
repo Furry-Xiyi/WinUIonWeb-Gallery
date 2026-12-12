@@ -1,0 +1,13 @@
+--- header
+Using the WinUIonWeb copy feedback source
+--- xaml
+<Button Width="75" Click="PlayCopyFeedback">
+    <AnimatedIcon x:Name="CopyPreview" AnimatedIcon.State="Normal">
+        <AnimatedIcon.Source>
+            <animatedvisuals:AnimatedCopyVisualSource />
+        </AnimatedIcon.Source>
+    </AnimatedIcon>
+</Button>
+--- c#
+/* WinUIonWeb sample uses AnimatedIcon.SetState(CopyPreview, "Copied").
+   The source is a WinUIonWeb resource, not a built-in Windows type. */

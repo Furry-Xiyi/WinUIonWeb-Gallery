@@ -1,0 +1,26 @@
+# WinUI on Web Gallery
+
+这是独立的控件演示项目。Gallery 的页面、模板和演示控件放在此项目中。通用控件只通过 winuionweb npm 包加载。
+
+## 从当前仓库构建
+
+~~~sh
+npm --prefix ../WinUIonWeb ci
+npm run pack:controls
+npm ci
+npm run dev
+~~~
+
+pack:controls 用 npm pack 生成 ../WinUIonWeb/artifacts/winuionweb.tgz（已忽略，不提交）。npm ci 安装实际的 tarball，不使用源码链接或构建别名。修改控件后需重新打包、安装。
+
+生产构建：npm run build。输出：dist/。发布地址仍为 /WinUIonWeb/。
+
+更新依赖时，保持 package-lock.json 内 node_modules/winuionweb 的本地 tarball 条目不固定 integrity（每次构建生成不同的 tarball）；其他依赖照常锁定完整性。
+
+## 独立项目与部署
+
+`WinUIonWeb`（控件库）、`WinUIonWebGallery`（本站）、`WinUIonWebDesktop`（Electron）是同级目录。可从 `WinUIonWebGallery.slnx` 启动本站。浏览器版本无 Electron 依赖，桌面原生通知和徽章只在宿主加载时启用。
+
+本地地址仍为 `http://localhost:63179/WinUIonWeb/`。GitHub Pages 工作流已移到 Gallery，可设置 `WINUI_ON_WEB_LIBRARY_REPOSITORY`、`WINUI_ON_WEB_LIBRARY_REF` 来选择控件仓库和引用；私有仓库可配置只读的 `WINUI_ON_WEB_LIBRARY_TOKEN`。部署路径默认跟随 Gallery 仓库名，使用自定义站点路径时用变量 `GALLERY_BASE_PATH` 覆盖。尚未发布站点、npm 包或桌面安装包。
+
+重新打包控件后，如果开发服务器仍在运行，先停止 Gallery，再重新安装 tarball，并运行 `npm run dev -- --force`。保留版本号重打本地包时，强制启动可清除旧的预打包缓存。

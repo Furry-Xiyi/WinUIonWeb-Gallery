@@ -1,0 +1,47 @@
+name: Build and deploy Gallery to GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Gallery
+        uses: actions/checkout@v4
+        with:
+          path: WinUIonWebGallery
+      - name: Check out the controls project
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.WINUI_ON_WEB_LIBRARY_REPOSITORY || 'Furry-Xiyi/WinUIonWeb' }}
+          ref: ${{ vars.WINUI_ON_WEB_LIBRARY_REF || '' }}
+          token: ${{ secrets.WINUI_ON_WEB_LIBRARY_TOKEN || github.token }}
+          path: WinUIonWeb
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install and pack the controls
+        run: |
+          npm --prefix WinUIonWeb ci
+          npm --prefix WinUIonWebGallery run pack:controls
+      - name: Install Gallery from the controls tarball
+        working-directory: WinUIonWebGallery
+        run: npm ci
+      - name: Build Gallery
+        working-directory: WinUIonWebGallery
+        env:
+          GALLERY_BASE_PATH: ${{ vars.GALLERY_BASE_PATH || format('/{0}/', github.event.repository.name) }}
+          VITE_GALLERY_SOURCE_ROOT: ${{ format('https://github.com/{0}/blob/{1}/src/gallery/pages/', github.repository, github.sha) }}
+        run: npm run build
+      - name: Deploy Gallery to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./WinUIonWebGallery/dist
+          publish_branch: gh-pages

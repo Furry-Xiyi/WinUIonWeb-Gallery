@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import { preview } from 'vite'
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
+const server = process.env.MOTION_GALLERY_URL ? null : await preview({ ...(process.env.MOTION_GALLERY_DIST ? { build:{ outDir:process.env.MOTION_GALLERY_DIST } } : {}), preview: { host:'127.0.0.1', port:0 } })
+const base = process.env.MOTION_GALLERY_URL ?? 'http://127.0.0.1:' + server.httpServer.address().port + '/WinUIonWeb/'
+const browser = await chromium.launch({ channel:'msedge', headless:true })
+try {
+  for (const [locale,width] of [['en-US',1450],['zh-CN',740]]) {
+    const zh = locale === 'zh-CN'
+    const p = await browser.newPage({ locale,viewport:{width,height:970},reducedMotion:'no-preference' })
+    p.setDefaultTimeout(10000)
+    const errors = []
+    p.on('pageerror', error => errors.push(error.message))
+    const open = async route => {
+      await p.goto(base+'#/'+route)
+      const notice = p.locator('.content-dialog-close[data-template-part="CloseButton"]')
+      if (await notice.isVisible()) await notice.click()
+    }
+    await open('connectedanimation')
+    await p.locator('.connected-List .connected-source-visual').first().waitFor()
+    assert.equal(await p.locator('.connected-List .connected-source-visual').count(),8)
+    const connectedImage = p.locator('.connected-List .connected-source-visual').first()
+    await connectedImage.click()
+    const back = p.getByRole('button',{name:zh?'返回':'Go Back',exact:true}).first()
+    await back.waitFor()
+    await p.locator('.connected-List .connected-detail-hero img').first().waitFor()
+    await back.click()
+    await connectedImage.waitFor()
+    await p.locator('.connected-Card .connected-source-visual').first().click()
+    await p.locator('.connected-Card .connected-detail-card').waitFor()
+    await p.locator('.connected-Card .connected-detail-card').getByRole('button',{name:zh?'关闭':'Close',exact:true}).click()
+    await p.locator('.connected-Card .connected-detail-card').waitFor({state:'detached'})
+    const navigate = p.getByRole('button',{name:zh?'导航':'Navigate',exact:true})
+    await navigate.scrollIntoViewIfNeeded()
+    const configLabel = p.getByText(zh?'直接':'Direct',{exact:true}).last()
+    await configLabel.click()
+    await navigate.click()
+    const destination = p.locator('.connected-simple-destination')
+    await destination.waitFor()
+    await p.waitForFunction(() => {
+      const targets = document.querySelector('[data-connected-snapshot=running]')
+      return !!targets?.getAnimations({subtree:true}).some(animation => animation.effect?.getTiming().duration === 200)
+    })
+    await navigate.click()
+    await p.locator('.connected-simple-source').waitFor()
+    await p.locator('.connected-Repeater').scrollIntoViewIfNeeded()
+    const repeaterItem = p.locator('.connected-Repeater .connected-repeater-item').first()
+    await repeaterItem.focus()
+    await p.keyboard.press('Enter')
+    await p.locator('.connected-Repeater .connected-detail-hero').waitFor()
+    await p.locator('.connected-Repeater').getByRole('button',{name:zh?'返回':'Go Back',exact:true}).click()
+    await repeaterItem.waitFor()
+    await open('easingfunction')
+    const blocks = p.locator('.easing-gallery-rectangle')
+    await blocks.first().waitFor()
+    assert.equal(await blocks.count(),4)
+    const standard = p.getByRole('button',{name:zh?'使用标准缓动函数播放矩形动画':'Animate rectangle using Standard Easing Function',exact:true})
+    const read = i => blocks.nth(i).evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41)
+    await standard.click()
+    await p.waitForFunction(() => {
+      const el = document.querySelector('.easing-gallery-rectangle')
+      const x = el ? new DOMMatrix(getComputedStyle(el).transform).m41 : 0
+      return x > 0 && x < 195
+    })
+    await p.waitForTimeout(550)
+    assert((await read(0)) > 60)
+    if (!zh) {
+      assert.equal(Math.round(await read(0)),200)
+      const origin = await blocks.first().evaluate(e=>Math.round(parseFloat(getComputedStyle(e).left)))
+      assert.equal(origin,125)
+    }
+    await standard.click()
+    await p.waitForTimeout(550)
+    assert.equal(await read(0),0)
+    const faster = p.getByRole('button',{name:zh?'使用加速缓动函数播放矩形动画':'Animate rectangle using Accelerate Easing Function',exact:true})
+    await faster.click()
+    await p.waitForTimeout(210)
+    assert((await read(1)) > 30)
+    const slow = p.getByRole('button',{name:zh?'使用减速缓动函数播放矩形动画':'Animate rectangle using Decelerate Easing Function',exact:true})
+    await slow.click()
+    await p.waitForTimeout(360)
+    assert((await read(2)) > 30)
+    const easing = p.getByRole('combobox',{name:zh?'缓动函数类型':'Easing type',exact:true})
+    await easing.click()
+    await p.getByText('ElasticEase',{exact:true}).last().click()
+    await p.getByText('EaseInOut',{exact:true}).last().click()
+    const other = p.getByRole('button',{name:zh?'使用选定的缓动函数播放矩形动画':'Animate rectangle using an Easing Function',exact:true})
+    await other.click()
+    await p.waitForTimeout(550)
+    assert((await read(3)) > 30)
+    assert.deepEqual(errors,[])
+    await p.close()
+    console.log(locale+': four connected samples, four easing examples and live motion passed')
+  }
+} finally {
+  await browser.close()
+  if (server) await new Promise(resolve => server.httpServer.close(resolve))
+}
