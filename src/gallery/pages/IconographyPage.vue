@@ -2,6 +2,13 @@
   <Page>
     <div class="gallery-item-page iconography-page">
       <div class="icon-gallery-container">
+        <InfoBar class="icon-mapping-notice" Severity="Warning" :IsOpen="true" :IsClosable="false"
+          :Title="t('iconography.mappingNoticeTitle')" :Message="t('iconography.mappingNoticeMessage')">
+          <InfoBar.ActionButton>
+            <HyperlinkButton :Content="t('iconography.reportGlyphMismatch')"
+              NavigateUri="https://github.com/Furry-Xiyi/WinUIonWeb/issues/new" />
+          </InfoBar.ActionButton>
+        </InfoBar>
         <p class="description">{{ t('iconography.description') }}</p>
         <Grid class="icon-page-grid" RowSpacing="8">
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
@@ -119,7 +126,7 @@ import iconsData from '../samples/Iconography/IconsData.json';
 import coverage from '../samples/Iconography/FluentIconCoverage.json';
 
 import CopyButton from '../components/CopyButton.vue';
-import { Button } from 'winuionweb';
+import { Button, HyperlinkButton, InfoBar } from 'winuionweb';
 import { Grid } from 'winuionweb';
 import { RowDefinition } from 'winuionweb';
 import { ColumnDefinition } from 'winuionweb';
@@ -167,7 +174,7 @@ const fields = computed(() => {
   return rows.map(([key, value, type]) => ({ key, label: t(key), value, type }));
 });
 const svg = computed(() => {
-  const outline = outlines[coverage[selectedIcon.value.code]];
+  const outline = outlines[selectedIcon.value.code];
   return outline ? '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="' + outline.viewBox + '">\n  <path fill="currentColor" fill-rule="nonzero" d="' + outline.d + '" />\n</svg>' : '';
 });
 async function copy(value, message) {
@@ -188,7 +195,8 @@ function saveSvg() {
 
 <style scoped>
 .iconography-page { box-sizing: border-box; padding: 0 36px 36px; }
-.icon-gallery-container { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; }
+.icon-gallery-container { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100%; min-height: 0; }
+.icon-mapping-notice { margin-top: 12px; min-width: 0; }
 .description { margin: 12px 0 0; font-size: 14px; line-height: 20px; }
 .icon-page-grid { display: grid; grid-template-rows: auto minmax(0,1fr); row-gap: 8px; min-height: 0; }
 .search-box { width: 304px; margin-top: 16px; }

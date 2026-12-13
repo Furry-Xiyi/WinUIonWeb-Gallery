@@ -1,4 +1,7 @@
 export default {
+  "iconography.mappingNoticeTitle": "部分图标与原生 WinUI 不一致",
+  "iconography.mappingNoticeMessage": "这张表里还有不少字形没有和原生 WinUI 对上。发现错配时，欢迎在 GitHub 提交 Issue，附上图标名称、码位和对比截图，帮助我们修正。",
+  "iconography.reportGlyphMismatch": "在 GitHub 报告字形错配",
   "iconography.description": "以下图标沿用 WinUI Gallery 的目录，使用本项目内置的 Fluent System Icons 字体。",
   "iconography.search": "按名称、码位或标签搜索图标",
   "iconography.gallery": "图标库",

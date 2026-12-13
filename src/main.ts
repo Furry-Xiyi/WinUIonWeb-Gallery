@@ -2,6 +2,7 @@ import AppWindowTitleBarSample from './gallery/samples/AppWindowTitleBar/AppWind
 import AppWindowSample from './gallery/samples/AppWindow/AppWindowSample.vue'
 import { createApp, h, shallowRef } from 'vue'
 import WinUIOnWeb, { createI18n } from 'winuionweb'
+import { connectSystemAccentColorHost, createBrowserSystemAccentColorHostAdapter, type SystemAccentColorPalette } from 'winuionweb/system-accent-color'
 import App from './gallery/App.vue'
 import HomeHeaderTile from './gallery/components/HomeHeaderTile.vue'
 import HorizontalScrollContainer from './components/HorizontalScrollContainer.vue'
@@ -45,7 +46,23 @@ import { createMultipleWindowManager, multipleWindowManagerKey } from 'winuionwe
 import { connectApplicationWindowBackdrop, applicationWindowBackdropKey, type ApplicationWindowBackdropConnection } from 'winuionweb/api'
 
 import { createGalleryBackdropAdapter } from './utils/windowsBackdrop'
+import { inkHapticsHostKey, type InkHapticsHost } from 'winuionweb/windowing'
 
+type SystemAccentBridge = { Subscribe: (listener: (palette: SystemAccentColorPalette | string | null) => void) => () => void }
+const systemAccentBridge = (window as Window & { winUIOnWebSystemAccent?: SystemAccentBridge }).winUIOnWebSystemAccent
+const browserAccent = createBrowserSystemAccentColorHostAdapter()
+const nativeAccent = (value: SystemAccentColorPalette | string | null | undefined): SystemAccentColorPalette | null => {
+  if (!value) return null
+  if (typeof value !== 'string') return value
+  if (value.startsWith('#')) return { AccentColor: value }
+  try { return JSON.parse(value) as SystemAccentColorPalette }
+  catch { return null }
+}
+const disconnectSystemAccent = connectSystemAccentColorHost(systemAccentBridge ? {
+  Read: () => nativeAccent(document.documentElement.dataset.gallerySystemAccent) ?? browserAccent.Read(),
+  Subscribe: listener => systemAccentBridge.Subscribe(palette => listener(nativeAccent(palette) ?? browserAccent.Read())),
+} : browserAccent)
+window.addEventListener('pagehide', event => { if (!event.persisted) disconnectSystemAccent() })
 type AppWindowTitleBarPresentation = { BarHeight: number; BarBackground: string; BarForeground: string; ContentInset: number; ShowLabel: boolean }
 type AppWindowSampleState = { TitleBar?: AppWindowTitleBarPresentation; Maximizable: boolean; Minimizable: boolean; IsMaximized: boolean }
 type AppWindowSampleContent = { Body: string; Title: string; Mode: import('winuionweb/windowing').AppWindowSampleMode | import('winuionweb/windowing').AppWindowTitleBarSampleMode; Close: string; Locale: 'en-US' | 'zh-CN'; Mica: boolean } & AppWindowSampleState
@@ -129,6 +146,7 @@ const manifestIconUrls: Record<string, string> = {
   '@app-icon-512': appIcon512Url
 }
 
+const appScope = resolveManifestUrl(import.meta.env.BASE_URL)
 const resolvedManifest = {
   ...manifestTemplate,
   ...(tabViewPwaChromeColor ? { theme_color: tabViewPwaChromeColor, background_color: tabViewPwaChromeColor } : {}),
@@ -136,7 +154,9 @@ const resolvedManifest = {
   short_name: i18n.t(manifestResources.shortName ?? 'app.shortTitle'),
   author: i18n.t(appAuthorKey),
   version: i18n.t(appVersionKey),
-  start_url: resolveManifestUrl(import.meta.env.BASE_URL),
+  start_url: appScope,
+  id: appScope,
+  scope: appScope,
   icons: manifestTemplate.icons.map((icon) => ({
     ...icon,
     src: resolveManifestUrl(manifestIconUrls[icon.src] ?? icon.src)
@@ -166,6 +186,8 @@ const tabViewPwaHost = createTabViewPwaHost({
   Locale: i18n.locale,
   Theme: () => document.documentElement.classList.contains('theme-dark') ? 'Dark' : 'Light'
 })
+const inkPen = (window as Window & { winUIOnWebInkPen?: InkHapticsHost }).winUIOnWebInkPen
+if (inkPen) app.provide(inkHapticsHostKey, inkPen)
 app.provide(tabViewHostAdapterKey, tabViewPwaHost.Adapter)
 app.provide(tabViewPwaHostKey, tabViewPwaHost)
 const galleryWindowBackdrop = shallowRef<ApplicationWindowBackdropConnection | null>(null)
@@ -310,9 +332,6 @@ if (systemBackdropSampleSession) {
   window.addEventListener('pagehide', disposeGalleryWindow)
 }
 
-document.addEventListener('contextmenu', (e) => {
-  e.preventDefault();
-});
 
 }
 

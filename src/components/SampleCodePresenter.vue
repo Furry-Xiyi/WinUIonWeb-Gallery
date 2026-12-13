@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { writeClipboardText } from 'winuionweb/system'
 import { computed, getCurrentInstance, inject, nextTick, ref, unref } from 'vue';
-import { useI18n } from 'winuionweb/runtime';
+import { contextRequestPoint, useI18n } from 'winuionweb/runtime';
 import { MenuFlyout } from 'winuionweb';
 import { MenuFlyoutItem } from 'winuionweb/runtime';
 import { FontIcon } from 'winuionweb';
@@ -32,7 +32,7 @@ const tokens = computed(() => tokenizeSampleCode(code.value, sampleType.value));
 const { t } = useI18n();
 const surface = ref<HTMLElement | null>(null);
 const codeElement = ref<HTMLElement | null>(null);
-const contextMenu = ref<{ ShowAt: (target: HTMLElement, options: { Position: { X: number; Y: number } }) => unknown } | null>(null);
+const contextMenu = ref<{ ShowAt: (target: HTMLElement, options: { ContextPoint: { X: number; Y: number } }) => unknown } | null>(null);
 const selectedText = ref('');
 let menuRange: Range | null = null;
 const selectionWithinCode = () => {
@@ -58,12 +58,10 @@ const openContextMenu = async (event: MouseEvent) => {
   const selection = selectionWithinCode();
   menuRange = selection?.getRangeAt(0).cloneRange() ?? null;
   selectedText.value = selection?.toString() ?? '';
-  const bounds = target.getBoundingClientRect();
-  const position = event.clientX || event.clientY
-    ? { X: event.clientX - bounds.left, Y: event.clientY - bounds.top } : { X: 0, Y: 8 };
+  const point = contextRequestPoint(event, target);
   target.focus({ preventScroll: true });
   await nextTick();
-  contextMenu.value?.ShowAt(target, { Position: position });
+  contextMenu.value?.ShowAt(target, { ContextPoint: point });
 };
 const copySelection = async () => {
   if (!selectedText.value) return;
@@ -113,6 +111,13 @@ const onKeyDown = (event: KeyboardEvent) => {
   -webkit-user-select: text;
 }
 .win-sample-code > code { font: inherit; }
+@media (hover: none) and (pointer: coarse) {
+  /* Keep wide code lines from triggering mobile text inflation. */
+  .win-sample-code {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
 .win-sample-code::selection, .win-sample-code *::selection {
   background-color: var(--TextControlSelectionHighlightColor, Highlight);
   color: var(--TextOnAccentFillColorSelectedTextBrush, HighlightText);

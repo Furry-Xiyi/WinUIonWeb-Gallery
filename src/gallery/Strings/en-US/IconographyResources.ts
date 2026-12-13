@@ -1,4 +1,7 @@
 export default {
+  "iconography.mappingNoticeTitle": "Some glyphs differ from native WinUI",
+  "iconography.mappingNoticeMessage": "Many glyphs in this catalog still differ from native WinUI. If you spot a mismatch, please open a GitHub issue with the icon name, code point, and a comparison screenshot to help us fix it.",
+  "iconography.reportGlyphMismatch": "Report a glyph mismatch on GitHub",
   "iconography.description": "These icons follow the WinUI Gallery catalog and use the bundled Fluent System Icons font.",
   "iconography.search": "Search icons by name, code, or tags",
   "iconography.gallery": "Icon gallery",

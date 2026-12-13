@@ -1006,20 +1006,61 @@ const onCompactSearchButtonClick = () => {
   if (compactSearchOpen.value) compactSearchOpen.value = false;
   else openCompactSearch();
 };
-const closeCompactSearch = () => { compactSearchOpen.value = false; };
+let compactSuggestionPointer = null;
+const closeCompactSearch = () => {
+  compactSuggestionPointer = null;
+  compactSearchOpen.value = false;
+};
+const onCompactSearchWindowBlur = () => {
+  if (compactSuggestionPointer === null) closeCompactSearch();
+};
+const finishCompactSuggestionPointer = (event) => {
+  if (event.pointerId === compactSuggestionPointer) compactSuggestionPointer = null;
+};
 const onCompactSearchOutside = (event) => {
   if (!compactSearchOpen.value) return;
-  const target = event.target;
-  if (searchButtonRef.value?.Element?.contains(target) || compactSearchRef.value?.contains(target)) return;
-  // The suggestions belong to this box even though they are portaled.
+  const hit = event.composedPath();
+  if (hit.includes(searchButtonRef.value?.Element) || hit.includes(compactSearchRef.value)) return;
+  // The list is teleported into body, outside the search panel. A mobile
+  // browser can transiently move focus while the user is tapping one of its rows.
   const listId = compactSearchRef.value?.querySelector('input')?.getAttribute('aria-controls');
-  if (listId && document.getElementById(listId)?.contains(target)) return;
+  if (listId && hit.includes(document.getElementById(listId))) {
+    if (event.type === 'pointerdown' && event.pointerType === 'touch' && event.isPrimary) {
+      compactSuggestionPointer = event.pointerId;
+    }
+    return;
+  }
+  if (event.type === 'focusin' && compactSuggestionPointer !== null) return;
   closeCompactSearch();
 };
-const onSearchQuerySubmitted = (_sender, { QueryText, ChosenSuggestion }) => {
-  compactSearchOpen.value = false;
+const waitForSearchKeyboard = () => {
+  const viewport = window.visualViewport;
+  if (!viewport || !window.matchMedia('(pointer: coarse)').matches || Math.abs(viewport.scale - 1) > .02) return null;
+  const keyboardVisible = () => window.innerHeight - viewport.height > 96;
+  if (!keyboardVisible()) return null;
+  return new Promise(resolve => {
+    // A page transition started while the iOS keyboard is resizing can be
+    // hidden behind the viewport change. Skip the wait when no keyboard is up.
+    const settle = () => {
+      clearTimeout(deadline);
+      viewport.removeEventListener('resize', onResize);
+      requestAnimationFrame(() => resolve());
+    };
+    const onResize = () => { if (!keyboardVisible()) settle(); };
+    const deadline = setTimeout(settle, 420);
+    viewport.addEventListener('resize', onResize);
+  });
+};
+const onSearchQuerySubmitted = async (_sender, { QueryText, ChosenSuggestion }) => {
+  const origin = route.fullPath;
+  const keyboard = compactSearchOpen.value ? waitForSearchKeyboard() : null;
+  closeCompactSearch();
   const query = String(QueryText ?? '').trim();
   if (!query) return;
+  if (keyboard) {
+    await keyboard;
+    if (route.fullPath !== origin || compactSearchOpen.value) return;
+  }
   if (ChosenSuggestion?.tag && pageTags.has(ChosenSuggestion.tag)) {
     void navigate(ChosenSuggestion.tag, navigationTransitionInfo.value);
     return;
@@ -1120,7 +1161,9 @@ onMounted(() => {
   // marker identifies the UWP host that owns the custom title bar.
   isHostedInUwpWebView.value = Boolean(window.__WINUI_ON_WEB_UWP_APP__);
   window.addEventListener('keydown', onWindowKeydown);
-  window.addEventListener('blur', closeCompactSearch);
+  window.addEventListener('blur', onCompactSearchWindowBlur);
+  document.addEventListener('pointerup', finishCompactSuggestionPointer);
+  document.addEventListener('pointercancel', finishCompactSuggestionPointer);
   document.addEventListener('pointerdown', onCompactSearchOutside, true);
   document.addEventListener('focusin', onCompactSearchOutside, true);
   postUwpSetting('theme', themeSetting.value);
@@ -1139,7 +1182,9 @@ onBeforeUnmount(() => {
   routeNavigationCommit = null;
   systemThemeQuery.removeEventListener('change', onSystemThemeChange);
   window.removeEventListener('keydown', onWindowKeydown);
-  window.removeEventListener('blur', closeCompactSearch);
+  window.removeEventListener('blur', onCompactSearchWindowBlur);
+  document.removeEventListener('pointerup', finishCompactSuggestionPointer);
+  document.removeEventListener('pointercancel', finishCompactSuggestionPointer);
   document.removeEventListener('pointerdown', onCompactSearchOutside, true);
   document.removeEventListener('focusin', onCompactSearchOutside, true);
   titlebarContentResizeObserver?.disconnect();

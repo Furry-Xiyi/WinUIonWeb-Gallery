@@ -36,7 +36,7 @@ const labels=computed(()=>({
   InkColor:tr('Ink color','墨迹颜色'), StrokeWidth:tr('Stroke width','笔划宽度'), Colors:tr('Colors','颜色'), Size:tr('Size','大小'), EraseAll:tr('Erase all ink','清除全部墨迹')
 }));
 const available=computed(()=>tools.filter(k=>visible.value[k]));
-function setVisibility(k:InkToolbarTool,value:boolean) {
+function setVisibility(k:(typeof tools)[number],value:boolean) {
   visible.value[k]=value;
   if (!value && tool.value===k) tool.value='BallpointPen';
 }
@@ -80,7 +80,7 @@ const sampleSources=computed(()=>[
         <StackPanel Spacing="16">
           <ControlExample class="ink-example" :Theme="pageTheme" :HeaderText="tr('Draw with an InkCanvas','使用墨迹画布绘图')" HorizontalContentAlignment="Stretch" :Xaml="officialSnippets[0]?.Xaml" :CSharp="officialSnippets[0]?.CSharp" :Substitutions="sampleSources[0]">
             <ControlExample.Example>
-              <Border Height="280" MaxWidth="600" HorizontalAlignment="Stretch" Background="White" BorderBrush="{ThemeResource SystemControlForegroundChromeHighBrush}" BorderThickness="1">
+              <Border Height="280" Width="600" MaxWidth="100%" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" BorderBrush="{ThemeResource SystemControlForegroundChromeHighBrush}" BorderThickness="1">
                 <InkCanvas ref="drawing" :aria-label="tr('Drawing canvas','绘图画布')" :InputDeviceTypes="inputTypes" :IsInputEnabled="enabled" :InkColor="['#000000','#e81123','#0078d4'][inkColor]" :StrokeWidth="strokeWidth" />
               </Border>
             </ControlExample.Example>
@@ -101,14 +101,14 @@ const sampleSources=computed(()=>[
           </ControlExample>
           <ControlExample class="ink-example" :Theme="pageTheme" :HeaderText="tr('Choose which tools appear in an InkToolbar and select the active tool.','选择墨迹工具栏中显示的工具，并指定当前工具。')" HorizontalContentAlignment="Stretch" :Xaml="officialSnippets[1]?.Xaml" :CSharp="officialSnippets[1]?.CSharp" :Substitutions="sampleSources[1]">
             <ControlExample.Example>
-              <StackPanel Spacing="8">
+              <StackPanel Width="600" MaxWidth="100%" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
                 <InkToolbar :aria-label="tr('Drawing tools','绘图工具')" :Labels="labels" InitialControls="None" :ButtonFlyoutPlacement="placements[placement]" :TargetInkCanvas="toolbar" v-model:ActiveTool="tool">
                   <InkToolbarBallpointPenButton />
                   <InkToolbarPencilButton v-if="visible.Pencil" />
                   <InkToolbarHighlighterButton v-if="visible.Highlighter" />
                   <InkToolbarEraserButton v-if="visible.Eraser" />
                 </InkToolbar>
-                <Border Height="280" MaxWidth="600" HorizontalAlignment="Stretch" Background="White" BorderBrush="{ThemeResource SystemControlForegroundChromeHighBrush}" BorderThickness="1">
+                <Border Height="280" Width="600" MaxWidth="100%" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" BorderBrush="{ThemeResource SystemControlForegroundChromeHighBrush}" BorderThickness="1">
                   <InkCanvas ref="toolbar" :aria-label="tr('Toolbar drawing canvas','带工具栏的绘图画布')" InputDeviceTypes="Pen|Mouse|Touch" />
                 </Border>
               </StackPanel>
@@ -118,7 +118,7 @@ const sampleSources=computed(()=>[
                 <TextBlock FontWeight="SemiBold" :Text="tr('Available tools','可用工具')" />
                 <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" :Text="tr('Ballpoint pen is always available.','圆珠笔始终可用。')" TextWrapping="Wrap" />
                 <CheckBox v-for="k in (['Pencil','Highlighter','Eraser'] as const)" :key="k" :Content="labels[k]" :IsChecked="visible[k]" @update:IsChecked="(value:boolean)=>setVisibility(k,value)" />
-                <ComboBox :Header="tr('Active tool','当前工具')" HorizontalAlignment="Stretch" :SelectedIndex="available.indexOf(tool)" @SelectionChanged="(sender:any)=>tool=available[sender.SelectedIndex] ?? 'BallpointPen'">
+                <ComboBox :Header="tr('Active tool','当前工具')" HorizontalAlignment="Stretch" :SelectedIndex="available.findIndex(candidate => candidate === tool)" @SelectionChanged="(sender:any)=>tool=available[sender.SelectedIndex] ?? 'BallpointPen'">
                   <ComboBoxItem v-for="k in available" :key="k" :Content="labels[k]" />
                 </ComboBox>
                 <ComboBox :Header="tr('Button flyout placement','工具浮出控件位置')" HorizontalAlignment="Stretch" :SelectedIndex="placement" @SelectionChanged="(sender:any)=>placement=sender.SelectedIndex">
@@ -130,7 +130,7 @@ const sampleSources=computed(()=>[
           </ControlExample>
           <ControlExample class="ink-example" :Theme="pageTheme" :HeaderText="tr('Save and restore ink strokes','保存和恢复墨迹笔划')" HorizontalContentAlignment="Stretch" :Xaml="officialSnippets[2]?.Xaml" :CSharp="officialSnippets[2]?.CSharp">
             <ControlExample.Example>
-              <Border Height="280" MaxWidth="600" HorizontalAlignment="Stretch" Background="White" BorderBrush="{ThemeResource SystemControlForegroundChromeHighBrush}" BorderThickness="1">
+              <Border Height="280" Width="600" MaxWidth="100%" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" BorderBrush="{ThemeResource SystemControlForegroundChromeHighBrush}" BorderThickness="1">
                 <InkCanvas ref="strokes" :aria-label="tr('Strokes drawing canvas','笔划绘图画布')" InputDeviceTypes="Pen|Mouse|Touch" @StrokesChanged="count=$event" />
               </Border>
             </ControlExample.Example>

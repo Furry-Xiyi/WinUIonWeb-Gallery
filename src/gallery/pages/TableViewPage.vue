@@ -6,7 +6,7 @@ import CopyButton from '../components/CopyButton.vue'
 import ControlExample from '../../components/ControlExample.vue'
 import { createPageState } from '../../utils/pageState'
 import { Grid, Border, PathIcon, InfoBar, PersonPicture, Rating as RatingControl, StackPanel, TextBlock, TextBox, ToggleButton, Button, FontIcon, MenuFlyout, ComboBox, ToggleSwitch, Page, ScrollViewer, TableViewSource, TableView, ProgressBar, type TableColumn, type TableItem } from 'winuionweb'
-import { useI18n, MenuFlyoutItem, MenuFlyoutSeparator } from 'winuionweb/runtime'
+import { contextRequestPoint, useI18n, MenuFlyoutItem, MenuFlyoutSeparator } from 'winuionweb/runtime'
 
 import BasicTable from '../samples/TableView/BasicTable.txt?raw'
 import FilteringGroupingTable from '../samples/TableView/FilteringGroupingTable.txt?raw'
@@ -285,14 +285,14 @@ function menu(event:MouseEvent,index:number){
   event.preventDefault()
   const target=event.target as HTMLElement
   const cell=target.closest<HTMLElement>('[role=gridcell],[role=columnheader]')
-  if(!cell) return tableMenu.value?.ShowAt(target)
+  if(!cell) return tableMenu.value?.ShowAt(target, { ContextPoint: contextRequestPoint(event, target) })
   const row=cell.parentElement!
   const column=columns(5)[Array.from(row.children).indexOf(cell)]
   contextHeader.value=column?.Header ?? ''
   contextColumn.value=column && 'Binding' in column ? column.Binding : ''
-  if(cell.role==='columnheader') return headerMenu.value?.ShowAt(cell)
+  if(cell.role==='columnheader') return headerMenu.value?.ShowAt(cell, { ContextPoint: contextRequestPoint(event, cell) })
   context.value=menuRows.value[Number(row.getAttribute('aria-rowindex'))-2]
-  return (contextColumn.value==='Name'?nameMenu:rowMenu).value?.ShowAt(cell)
+  return (contextColumn.value==='Name'?nameMenu:rowMenu).value?.ShowAt(cell, { ContextPoint: contextRequestPoint(event, cell) })
 }
 async function command(action:string){
   const item=context.value
