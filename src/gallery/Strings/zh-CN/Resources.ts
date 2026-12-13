@@ -344,7 +344,6 @@ export default {
   "gallery.page-header.control-source": "控件源代码",
   "gallery.page-header.sample-page-source": "示例页源代码",
   "gallery.page-header.toggle-theme": "切换主题",
-  "gallery.page-header.copy-link": "复制链接",
   "gallery.page-header.favorite": "收藏示例",
   "gallery.page-header.namespace": "命名空间",
   "gallery.page-header.inheritance": "继承关系",

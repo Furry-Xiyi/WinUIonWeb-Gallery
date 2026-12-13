@@ -45,18 +45,20 @@ try {
       await page.goto(base + '#/button')
       const intro = page.locator('.content-dialog-close[data-template-part="CloseButton"]')
       if (await intro.isVisible()) await intro.click()
-      const generic = page.getByRole('menuitem', { name: locale === 'zh-CN' ? '复制页面链接' : 'Copy page link', exact: true })
+      const generic = page.getByRole('menuitem', { name: locale === 'zh-CN' ? '\u590d\u5236\u9875\u9762\u94fe\u63a5' : 'Copy page link', exact: true })
+      const linkAction = page.getByRole('menuitem', { name: locale === 'zh-CN' ? '\u590d\u5236\u94fe\u63a5' : 'Copy link', exact: true })
       const main = page.locator('.gallery-app-content .page-view [class*="page-title"], .gallery-app-content .page-view .win-page-header').first()
       await main.waitFor()
+      assert.equal(await page.locator('.win-page-header-copy-button').count(), 0)
       await main.click({ button: 'right' })
-      await generic.waitFor()
-      await generic.click()
-      assert.deepEqual(await page.evaluate(() => window.copies), [base + '#/button'])
+      assert.equal(await generic.isVisible(), false)
+      assert.deepEqual(await page.evaluate(() => window.copies), [])
       assert.equal(await page.evaluate(() => window.clipboardReads), 0)
 
       // Use a fixed hit surface so viewport geometry is identical across engines.
       await page.evaluate(() => {
-        const surface = document.createElement('div')
+        const surface = document.createElement('a')
+        surface.href = 'https://example.com/'
         surface.id = 'context-placement-fixture'
         surface.style.cssText = 'position:fixed;left:30px;top:2px;height:calc(100dvh - 4px);width:130px;z-index:9000'
         document.body.append(surface)
@@ -64,21 +66,22 @@ try {
       const hit = page.locator('#context-placement-fixture')
       const menu = page.locator('.win-menu-flyout-presenter:visible')
       await page.mouse.click(50, 12, { button: 'right' })
-      await generic.waitFor()
+      await linkAction.waitFor()
       await assertPlacement(menu, { x: 50, y: 12 }, 'down')
       await page.keyboard.press('Escape')
-      await generic.waitFor({ state: 'hidden' })
+      await linkAction.waitFor({ state: 'hidden' })
       const holdPoint = await pointer(hit, 'pointerdown', { dx: 26 })
-      await generic.waitFor()
+      await linkAction.waitFor()
       await assertPlacement(menu, holdPoint, 'up')
       await pointer(hit, 'pointerup', { dx: 26 })
       await page.keyboard.press('Escape')
-      await generic.waitFor({ state: 'hidden' })
+      await linkAction.waitFor({ state: 'hidden' })
       await hit.evaluate(el => el.remove())
 
       // Test the common touch dispatcher without relying on the OS callout.
       await pointer(main, 'pointerdown', {})
-      await generic.waitFor()
+      await page.waitForTimeout(570)
+      assert.equal(await generic.isVisible(), false)
       await pointer(main, 'pointerup', {})
       await page.keyboard.press('Escape')
       await generic.waitFor({ state: 'hidden' })

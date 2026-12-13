@@ -116,17 +116,6 @@
         <AppBarSeparator
           class="win-page-header-separator"
           Visibility="{x:Bind ResolvedThemeButtonVisibility, Mode=OneWay}" />
-        <Button
-          ref="copyLinkButton"
-          class="win-page-header-action win-page-header-copy-button"
-          Height="32"
-          Margin="4,0,4,0"
-          Padding="11,2,11,0"
-          AutomationProperties.Name="{x:Bind CopyLinkLabel, Mode=OneWay}"
-          ToolTipService.ToolTip="{x:Bind CopyLinkLabel, Mode=OneWay}"
-          Click="OnCopyLinkButtonClick">
-          <FontIcon FontSize="16" Glyph="&#xE71B;" />
-        </Button>
         <ToggleButton
           class="win-page-header-action win-page-header-favorite-button"
           Height="32"
@@ -162,7 +151,6 @@
 </template>
 
 <script setup lang="ts">
-import { writeClipboardText } from 'winuionweb/system'
 
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { AppBarSeparator } from 'winuionweb';
@@ -190,7 +178,6 @@ const { t } = useI18n();
 const ApiDetailsLabel = computed(() => t('gallery.page-header.api-details'));
 const ApiToolTip = computed(() => t('gallery.page-header.api-tooltip'));
 const ToggleThemeLabel = computed(() => t('gallery.page-header.toggle-theme'));
-const CopyLinkLabel = computed(() => t('gallery.page-header.copy-link'));
 const FavoriteLabel = computed(() => t('gallery.page-header.favorite'));
 const DocumentationLabel = computed(() => t('gallery.page-header.documentation'));
 const SourceLabel = computed(() => t('gallery.page-header.source'));
@@ -203,7 +190,7 @@ const XamlLabel = computed(() => t('gallery.page-header.xaml'));
 const CSharpLabel = computed(() => t('gallery.page-header.csharp'));
 const NamespaceLabel = computed(() => t('gallery.page-header.namespace'));
 const InheritanceLabel = computed(() => t('gallery.page-header.inheritance'));
-const OnApiDetailsClick = () => openFlyout('api');
+const OnApiDetailsClick = () => openApiFlyout();
 const OnFavoriteButtonClick = () => FavoriteButton_Click();
 
 interface GalleryDocLink {
@@ -229,13 +216,11 @@ type ElementWithRoot = HTMLElement | { $el?: HTMLElement; Element?: HTMLElement 
 const props = withDefaults(defineProps<{
   ThemeButtonVisibility?: string;
   PageName?: string;
-  CopyLinkAction?: (() => void) | string | null;
   ToggleThemeAction?: (() => void) | string | null;
   Item?: GalleryItem | string;
 }>(), {
   ThemeButtonVisibility: 'Visible',
   PageName: '',
-  CopyLinkAction: null,
   ToggleThemeAction: null,
   Item: () => ({ Title: '', UniqueId: '', ApiNamespace: '', BaseClasses: [], Docs: [] })
 });
@@ -246,9 +231,6 @@ const resolve = (value: unknown) => resolveXamlValue(value, instance);
 const ApiButtonVisibility = computed(() => hasApiDetails.value ? 'Visible' : 'Collapsed');
 const ResolvedThemeButtonVisibility = computed(() => resolve(props.ThemeButtonVisibility) === 'Collapsed' || resolve(props.ThemeButtonVisibility) === 'Hidden' ? 'Collapsed' : 'Visible');
 const apiFlyoutRef = ref<any>(null);
-const copyLinkButton = ref<ElementWithRoot | null>(null);
-const openFlyoutName = ref('');
-const apiAnchorRect = ref<Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right' | 'width' | 'height'> | null>(null);
 const isFavorite = ref(false);
 const controlSourceUri = ref('');
 const pageMarkupSourceUri = ref('');
@@ -284,16 +266,12 @@ const unwrap = (value: ElementWithRoot | null) => {
 };
 
 function closeFlyouts() {
-  openFlyoutName.value = '';
   apiFlyoutRef.value?.Hide?.();
 }
 
-async function openFlyout(name: string) {
-  const target = name === 'api' ? unwrap(apiDetailsButton.value) : unwrap(copyLinkButton.value);
+async function openApiFlyout() {
+  const target = unwrap(apiDetailsButton.value);
   if (!target) return;
-  const rect = target.getBoundingClientRect();
-  apiAnchorRect.value = { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width, height: rect.height };
-  openFlyoutName.value = name;
   await nextTick();
   void apiFlyoutRef.value?.ShowAt?.(target);
 }
@@ -315,12 +293,6 @@ function GetControlSourceInfoText() {
 function GetSamplePageSourceInfoText() {
   const title = item.value.Title ? t('gallery.page-header.sample-page-title', { 0: item.value.Title }) : t('gallery.page-header.this-sample-page');
   return t('gallery.page-header.sample-source-info', { 0: title });
-}
-
-function OnCopyLinkButtonClick() {
-  const action = resolve(props.CopyLinkAction);
-  if (typeof action === 'function') action();
-  else void writeClipboardText(window.location.href).catch(() => {});
 }
 
 function OnThemeButtonClick() {
@@ -355,14 +327,12 @@ function syncFavorite() {
 defineExpose({
   ThemeButtonVisibility: props.ThemeButtonVisibility,
   PageName: props.PageName,
-  CopyLinkAction: props.CopyLinkAction,
   ToggleThemeAction: props.ToggleThemeAction,
   Item: props.Item,
   SetSamplePageSourceLinks,
   SetControlSourceLink,
   GetControlSourceInfoText,
   GetSamplePageSourceInfoText,
-  OnCopyLinkButtonClick,
   OnThemeButtonClick,
   FavoriteButton_Click
 });

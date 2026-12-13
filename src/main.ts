@@ -36,6 +36,16 @@ import { connectApplicationWindowBackdrop, applicationWindowBackdropKey, type Ap
 import { createGalleryBackdropAdapter } from './utils/windowsBackdrop'
 import { inkHapticsHostKey, type InkHapticsHost } from 'winuionweb/windowing'
 
+// Skip the library's empty-surface "Copy page link" fallback in Gallery.
+// Control handlers run first; selected text, links, and images keep their menu.
+document.body.addEventListener('contextmenu', event => {
+  if (event.defaultPrevented || !(event.target instanceof Element)) return
+  const target = event.target
+  const selection = !target.closest('input[type="password"]') && document.getSelection()?.toString()
+  const image = target.closest<HTMLImageElement>('img')
+  if (!selection && !target.closest('a[href]') && !(image?.currentSrc || image?.src)) event.preventDefault()
+})
+
 type SystemAccentBridge = { Subscribe: (listener: (palette: SystemAccentColorPalette | string | null) => void) => () => void }
 const systemAccentBridge = (window as Window & { winUIOnWebSystemAccent?: SystemAccentBridge }).winUIOnWebSystemAccent
 const browserAccent = createBrowserSystemAccentColorHostAdapter()

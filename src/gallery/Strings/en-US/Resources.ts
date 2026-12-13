@@ -344,7 +344,6 @@ export default {
   "gallery.page-header.control-source": "Control source code",
   "gallery.page-header.sample-page-source": "Sample page source code",
   "gallery.page-header.toggle-theme": "Toggle theme",
-  "gallery.page-header.copy-link": "Copy link",
   "gallery.page-header.favorite": "Favorite sample",
   "gallery.page-header.namespace": "Namespace",
   "gallery.page-header.inheritance": "Inheritance",

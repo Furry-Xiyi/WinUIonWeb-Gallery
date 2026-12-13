@@ -98,7 +98,6 @@
                 v-if="hasControlPageHeader"
                 Item="{x:Bind currentPageItem, Mode=OneWay}"
                 PageName="{x:Bind pageName, Mode=OneWay}"
-                CopyLinkAction="{x:Bind copyCurrentPageLink}"
                 ToggleThemeAction="{x:Bind toggleCurrentPageTheme}" />
               <Suspense :onResolve="createRoutePageReadyHandler(route.fullPath)">
                 <component :is="Component" />
@@ -142,7 +141,6 @@
 
 <script setup>
 import { getGalleryDesktopHost } from '../utils/desktopHost'
-import { writeClipboardText } from 'winuionweb/system'
 import { h, markRaw, nextTick, ref, shallowRef, watch, provide, inject, computed, onMounted, onBeforeUnmount, onErrorCaptured } from 'vue';
 import { TitleBar } from 'winuionweb';
 import { NavigationView } from 'winuionweb';
@@ -912,12 +910,6 @@ const currentPageItem = computed(() => {
   };
 });
 
-const copyCurrentPageLink = () => {
-  const url = new URL(window.location.href);
-  url.hash = currentPage.value;
-  void writeClipboardText(url.toString()).catch(() => {});
-};
-
 const toggleCurrentPageTheme = () => {
   window.dispatchEvent(new CustomEvent('win-gallery-theme-toggle', { detail: currentPage.value }));
 };
@@ -1093,7 +1085,7 @@ provide(xamlScopeKey, {
   appTitle, appIcon, isPaneToggleVisible, searchQuery, searchResults, searchPlaceholder, searchSubmitLabel,
   unofficialNoticeTitle, unofficialNoticeMessage, unofficialNoticeAcknowledgement,
   onNavigationItemInvoked, onBackRequested, onTopBarToggle, onCompactSearchButtonClick, onSearchQuerySubmitted,
-  currentPageItem, pageName, copyCurrentPageLink, toggleCurrentPageTheme
+  currentPageItem, pageName, toggleCurrentPageTheme
 });
 
 function applyTheme(mode) {
