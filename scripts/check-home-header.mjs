@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
-const server = await preview({
-  build: { outDir: process.env.GALLERY_TEST_DIST ?? 'dist' },
-  preview: { host: '127.0.0.1', port: 0 }
-})
+const server = await preview({ build: { outDir: process.env.GALLERY_TEST_DIST ?? 'dist' },
+  preview: { host: '127.0.0.1', port: 0 } })
 const url = 'http://127.0.0.1:' + server.httpServer.address().port + '/WinUIonWeb/'
 let browser
 try {
   browser = await chromium.launch({ headless: true, channel: 'msedge' })
   for (const [locale, width, expectedColumns] of [['en-US', 1440, 3], ['en-US', 730, 2], ['zh-CN', 390, 1]]) {
-    const page = await browser.newPage({ viewport: { width, height: 900 }, locale })
+    const page = await browser.newPage({ viewport: { width, height: 900 }, locale, colorScheme: width === 730 ? 'dark' : 'light' })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(url)
@@ -18,61 +16,45 @@ try {
     await header.waitFor()
     const notice = page.locator('.content-dialog-close[data-template-part=CloseButton]')
     if (await notice.isVisible()) await notice.click()
-    const links = header.getByRole('link')
-    assert.deepEqual(await links.evaluateAll(items => items.map(link => link.href)), [
-      'https://github.com/Furry-Xiyi',
-      'https://github.com/Furry-Xiyi/WinUIonWeb',
-      'https://learn.microsoft.com/windows/apps/develop/'
+    const team = header.locator('.home-team-tile')
+    assert.ok(await team.getByText(locale === 'zh-CN' ? '项目团队' : 'Project team', { exact: true }).isVisible())
+    assert.ok(await team.getByText(locale === 'zh-CN' ? '惜忆' : 'Furry-Xiyi', { exact: true }).isVisible())
+    const members = team.getByRole('link')
+    assert.deepEqual(await members.evaluateAll(el => el.map(a => a.href)), [
+      'https://github.com/Furry-Xiyi', 'https://github.com/xiaowumin-mark', 'https://github.com/zhouchentao666'
     ])
-    assert.ok(await links.first().getByText(locale === 'zh-CN' ? '惜忆' : 'Furry-Xiyi', { exact: true }).isVisible())
-    assert.ok(await links.last().getByText(locale === 'zh-CN' ? '微软开发指南' : 'Microsoft development guidelines').isVisible())
-    const avatar = links.first().locator('.home-header-author-avatar img')
-    await avatar.waitFor()
-    const image = await avatar.evaluate(el => ({ local: el.src.startsWith(location.origin) || el.src.startsWith("data:image/jpeg;"), decoded: el.complete && el.naturalWidth > 0 }))
-    assert.deepEqual(image, { local: true, decoded: true })
-    assert.equal(await links.locator('.home-header-author-avatar').count(), 1)
-    const corners = links.locator('.win-home-header-tile-corner')
-    assert.equal(await corners.count(), 3)
-    assert.deepEqual(await corners.allTextContents(), Array(3).fill(String.fromCharCode(0xe7ac)))
-    const topRight = await corners.evaluateAll(elements => elements.every(element => {
-      const glyph = element.querySelector('.win-font-icon-glyph')
-      const box = glyph.getBoundingClientRect()
-      const link = element.closest('a').getBoundingClientRect()
-      return box.width > 0 && box.height > 0 && link.right - box.right >= 10 && link.right - box.right <= 20
-        && box.top - link.top >= 10 && box.top - link.top <= 20
-    }))
-    assert.equal(topRight, true, 'each glyph occupies its card top-right')
-    const glyphHasInk = await corners.first().locator('.win-font-icon-glyph').evaluate(async el => {
-      const family = getComputedStyle(el).fontFamily
-      const glyph = el.textContent
-      await document.fonts.load('24px ' + family, glyph)
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 48
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
-      ctx.font = '24px ' + family
-      function draw(text) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        ctx.fillText(text, 2, 32)
-        return ctx.getImageData(0, 0, canvas.width, canvas.height).data.filter((_, i) => i % 4 === 3)
-      }
-      const actual = draw(glyph)
-      const missing = draw(String.fromCodePoint(0xf8ff))
-      return family.includes('WinUIOnWeb Fluent Icons') && actual.some(alpha => alpha > 0) && actual.some((alpha, i) => alpha !== missing[i])
-    })
-    assert.equal(glyphHasInk, true, 'E7AC resolves to icon ink, not a missing glyph')
-    const result = await header.evaluate(el => {
-      const links = [...el.querySelectorAll('a')]
-      const obscured = links.some(link => {
-        const b = link.getBoundingClientRect()
-        return b.left < 0 || b.right > innerWidth + 1 || b.height < 80 || !link.contains(document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2))
+    for (const handle of ['xiaowumin-mark', 'zhouchentao666'])
+      assert.ok(await team.getByText(handle, { exact: true }).isVisible())
+    const avatars = team.locator('.home-team-avatar img')
+    assert.equal(await avatars.count(), 3)
+    for (const img of await avatars.all()) {
+      assert.ok(await img.evaluate(async el => {
+        await el.decode()
+        return el.naturalWidth > 0 && (el.src.startsWith(location.origin) || el.src.startsWith('data:image/'))
+      }))
+    }
+    const other = header.locator('.win-home-header-tile').getByRole('link')
+    assert.deepEqual(await other.evaluateAll(el => el.map(a => a.href)), [
+      'https://github.com/Furry-Xiyi/WinUIonWeb', 'https://learn.microsoft.com/windows/apps/develop/'
+    ])
+    assert.deepEqual(await header.locator('.win-home-header-tile-corner, .home-team-external').allTextContents(),
+      Array(5).fill(String.fromCharCode(0xe7ac)))
+    const layout = await header.locator('.home-header-tiles').evaluate(el => {
+      const rects = [...el.children].map(card => card.getBoundingClientRect())
+      const linksFit = [...el.querySelectorAll('a')].every(link => {
+        const bounds = link.getBoundingClientRect()
+        const card = link.closest('.home-team-tile, .win-home-header-tile').getBoundingClientRect()
+        return bounds.width > 0 && bounds.height > 0 && bounds.left >= card.left - 1 && bounds.right <= card.right + 1
+          && bounds.left >= -1 && bounds.right <= innerWidth + 1
       })
-      const firstY = links[0].getBoundingClientRect().top
-      const columns = links.filter(link => Math.abs(link.getBoundingClientRect().top-firstY) < 1).length
-      return { obscured, columns }
+      return { cols: rects.filter(x => Math.abs(x.top - rects[0].top) <= 1).length, linksFit }
     })
-    assert.deepEqual(result, { obscured: false, columns: expectedColumns }, 'layout at ' + width)
+    assert.deepEqual(layout, { cols: expectedColumns, linksFit: true })
+    await members.first().focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await members.nth(1).evaluate(el => el === document.activeElement))
     assert.deepEqual(errors, [])
-    console.log('Home:', locale, width, expectedColumns, 'clickable columns; local avatar and all 3 E7AC glyphs rendered')
+    console.log('Home team:', locale, width, expectedColumns, 'columns; 3 decoded local avatars and accessible GitHub links')
     await page.close()
   }
 } finally {

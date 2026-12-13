@@ -358,7 +358,6 @@ export const getAllControlItems = (t: GalleryTranslator): GalleryItem[] => getGa
   .sort(compareItems);
 
 const headerTileDefinitions = [
-  { UniqueId: 'author', Link: 'https://github.com/Furry-Xiyi', Icon: '\uE77B' },
   { UniqueId: 'github', Link: 'https://github.com/Furry-Xiyi/WinUIonWeb', Icon: 'GitHub' },
   { UniqueId: 'guidelines', Link: 'https://learn.microsoft.com/windows/apps/develop/', Icon: '\uE943' }
 ];
