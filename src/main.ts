@@ -1,13 +1,9 @@
-import AppWindowTitleBarSample from './gallery/samples/AppWindowTitleBar/AppWindowTitleBarSample.vue'
-import AppWindowSample from './gallery/samples/AppWindow/AppWindowSample.vue'
-import { createApp, h, shallowRef } from 'vue'
+import { createApp, defineAsyncComponent, h, shallowRef } from 'vue'
 import WinUIOnWeb, { createI18n } from 'winuionweb'
 import { connectSystemAccentColorHost, createBrowserSystemAccentColorHostAdapter, type SystemAccentColorPalette } from 'winuionweb/system-accent-color'
 import App from './gallery/App.vue'
 import HomeHeaderTile from './gallery/components/HomeHeaderTile.vue'
 import HorizontalScrollContainer from './components/HorizontalScrollContainer.vue'
-import ControlExample from './components/ControlExample.vue'
-import SampleCodePresenter from './components/SampleCodePresenter.vue'
 import {
   ControlExampleExample,
   ControlExampleOptions,
@@ -16,13 +12,6 @@ import {
   ControlExampleSubstitution
 } from './components/ControlExampleProperties'
 import router from './gallery/router'
-import SampleSystemBackdropsWindow from './gallery/samples/SystemBackdrops/SampleSystemBackdropsWindow.vue'
-import SampleBuiltInSystemBackdropsWindow from './gallery/samples/SystemBackdrops/SampleBuiltInSystemBackdropsWindow.vue'
-import { readSystemBackdropSampleSession } from './gallery/samples/SystemBackdrops/mountSystemBackdropsWindow'
-import WindowSampleRecoveryPage from './gallery/samples/SystemBackdrops/WindowSampleRecoveryPage.vue'
-import TitleBarDragRegionsWindow from './gallery/samples/TitleBar/TitleBarDragRegionsWindow.vue'
-import TitleBarWindow from './gallery/samples/TitleBar/TitleBarWindow.vue'
-import MultipleWindowsSampleWindow from './gallery/samples/MultipleWindows/MultipleWindowsSampleWindow.vue'
 import 'winuionweb/style.css'
 import './gallery/galleryShell.css'
 
@@ -36,7 +25,6 @@ import galleryZhCN from './gallery/Strings/zh-CN/Resources'
 import TabViewSamplePage1 from './gallery/samples/TabView/SamplePage1.vue'
 import TabViewSamplePage2 from './gallery/samples/TabView/SamplePage2.vue'
 import TabViewSamplePage3 from './gallery/samples/TabView/SamplePage3.vue'
-import TabViewWindowingSamplePage from './gallery/samples/TabView/TabViewWindowingSamplePage.vue'
 import { tabViewHostAdapterKey } from 'winuionweb/runtime'
 import { createTabViewPwaHost, readTabViewPwaSession, tabViewPwaHostKey, tabViewPwaSessionKey } from 'winuionweb/api'
 import { observePwaWindowChrome, syncPwaWindowChrome } from 'winuionweb/api'
@@ -71,6 +59,8 @@ const appWindowBridge = (window as Window & {
 }).winUIOnWebAppWindowSample
 const windowSample = appWindowBridge ? await appWindowBridge.GetContent() : null
 if (windowSample && appWindowBridge) {
+  const AppWindowTitleBarSample = defineAsyncComponent(() => import('./gallery/samples/AppWindowTitleBar/AppWindowTitleBarSample.vue'))
+  const AppWindowSample = defineAsyncComponent(() => import('./gallery/samples/AppWindow/AppWindowSample.vue'))
   const { Title, Mode, Close: CloseLabel, Locale, Mica } = windowSample
   const i18n = createI18n(Locale, { 'en-US': galleryEnUS, 'zh-CN': galleryZhCN })
   document.documentElement.lang = i18n.locale
@@ -113,7 +103,10 @@ if (windowSample && appWindowBridge) {
     sampleApp.unmount()
   })
 } else {
-const systemBackdropSampleBootstrap = await readSystemBackdropSampleSession()
+const hasBackdropSample = new URLSearchParams(location.search).has('systemBackdropSample')
+const systemBackdropSampleBootstrap = hasBackdropSample
+  ? await import('./gallery/samples/SystemBackdrops/mountSystemBackdropsWindow').then(module => module.readSystemBackdropSampleSession())
+  : undefined
 const systemBackdropSampleSession = systemBackdropSampleBootstrap && 'handle' in systemBackdropSampleBootstrap ? systemBackdropSampleBootstrap : undefined
 const windowSampleRecoveryFailure = systemBackdropSampleBootstrap && 'RecoveryError' in systemBackdropSampleBootstrap ? systemBackdropSampleBootstrap : undefined
 const tabViewPwaSession = readTabViewPwaSession()
@@ -171,13 +164,19 @@ manifestLink.href = URL.createObjectURL(new Blob(
 ))
 document.head.appendChild(manifestLink)
 
-const sampleRoot = systemBackdropSampleSession?.Kind === 'TitleBarDragRegions' ? TitleBarDragRegionsWindow
-  : systemBackdropSampleSession?.Kind === 'TitleBarEndToEnd' ? TitleBarWindow
-    : systemBackdropSampleSession?.Kind === 'CreateMultipleWindows' ? MultipleWindowsSampleWindow
-      : systemBackdropSampleSession?.allowedBackdrops.length === 4 ? SampleBuiltInSystemBackdropsWindow : SampleSystemBackdropsWindow
-const app = windowSampleRecoveryFailure ? createApp(WindowSampleRecoveryPage, { context: windowSampleRecoveryFailure })
-  : systemBackdropSampleSession ? createApp(sampleRoot, { handle: systemBackdropSampleSession.handle, allowedBackdrops: systemBackdropSampleSession.allowedBackdrops })
-  : tabViewPwaSession ? createApp(TabViewWindowingSamplePage) : createApp(App)
+const app = windowSampleRecoveryFailure
+  ? createApp((await import('./gallery/samples/SystemBackdrops/WindowSampleRecoveryPage.vue')).default, { context: windowSampleRecoveryFailure })
+  : systemBackdropSampleSession
+    ? createApp((await (
+      systemBackdropSampleSession.Kind === 'TitleBarDragRegions' ? import('./gallery/samples/TitleBar/TitleBarDragRegionsWindow.vue')
+        : systemBackdropSampleSession.Kind === 'TitleBarEndToEnd' ? import('./gallery/samples/TitleBar/TitleBarWindow.vue')
+          : systemBackdropSampleSession.Kind === 'CreateMultipleWindows' ? import('./gallery/samples/MultipleWindows/MultipleWindowsSampleWindow.vue')
+            : systemBackdropSampleSession.allowedBackdrops.length === 4 ? import('./gallery/samples/SystemBackdrops/SampleBuiltInSystemBackdropsWindow.vue')
+              : import('./gallery/samples/SystemBackdrops/SampleSystemBackdropsWindow.vue')
+    )).default, { handle: systemBackdropSampleSession.handle, allowedBackdrops: systemBackdropSampleSession.allowedBackdrops })
+    : tabViewPwaSession
+      ? createApp((await import('./gallery/samples/TabView/TabViewWindowingSamplePage.vue')).default)
+      : createApp(App)
 const tabViewPwaHost = createTabViewPwaHost({
   ClearLaunchQueryParameters: ['systemBackdropSample', 'systemBackdropSampleKind'],
   Window: window,
@@ -211,8 +210,8 @@ app.component('HomeHeaderTile.Source', HomeHeaderTile.Source)
 if (!systemBackdropSampleBootstrap && !tabViewPwaSession) app.use(router)
 app.use(WinUIOnWeb, { i18n })
 app.component('HorizontalScrollContainer.Source', HorizontalScrollContainer.Source)
-app.component('ControlExample', ControlExample)
-app.component('SampleCodePresenter', SampleCodePresenter)
+app.component('ControlExample', defineAsyncComponent(() => import('./components/ControlExample.vue')))
+app.component('SampleCodePresenter', defineAsyncComponent(() => import('./components/SampleCodePresenter.vue')))
 app.component('ControlExample.Example', ControlExampleExample)
 app.component('ControlExample.Output', ControlExampleOutput)
 app.component('ControlExample.Options', ControlExampleOptions)

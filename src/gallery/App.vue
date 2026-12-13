@@ -1527,7 +1527,8 @@ watch(() => route.fullPath, closeCompactSearch);
     min-width: 0;
     min-height: 0;
     flex: 1 1 auto;
-    overflow: hidden;
+    /* The child ScrollViewer owns scrolling; the route wrapper only clips. */
+    overflow: clip;
   }
 
     .page-view.active {
