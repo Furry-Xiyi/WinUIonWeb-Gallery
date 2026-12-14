@@ -12,7 +12,7 @@
           </div>
         </div>
       <div class="gallery-page-content">
-        <ControlExample class="basic-input-example-theme" SampleDefinition="ColorPicker\ColorPickerProperties.txt" Theme="{x:Bind pageTheme, Mode=OneWay}" Vue="{x:Bind colorPickerPropertiesVue, Mode=OneWay}" HeaderText="{x:Bind $t('sample.colorpicker.properties'), Mode=OneWay}">
+        <ControlExample class="basic-input-example-theme" SampleDefinition="ColorPicker\ColorPickerProperties.txt" Theme="{x:Bind pageTheme, Mode=OneWay}" Xaml="{x:Bind colorPickerPropertiesXaml, Mode=OneWay}" HeaderText="{x:Bind $t('sample.colorpicker.properties'), Mode=OneWay}">
                 <ColorPicker
                   Color="{x:Bind color, Mode=TwoWay}"
                   ColorSpectrumShape="{x:Bind ColorSpectrumShape, Mode=OneWay}"
@@ -86,9 +86,9 @@ const ColorSpectrumShapeRadioButtons_SelectionChanged = (args) => {
   ColorSpectrumShape.value = args?.SelectedIndex === 0 ? 'Box' : 'Ring';
 };
 
-const colorPickerPropertiesVue = `<ColorPicker
+const colorPickerPropertiesXaml = `<ColorPicker
   Color="{x:Bind color, Mode=TwoWay}"
-  ColorSpectrumShape="Box"
+  ColorSpectrumShape="{x:Bind ColorSpectrumShape, Mode=OneWay}"
   IsMoreButtonVisible="{x:Bind IsMoreButtonVisible, Mode=OneWay}"
   IsColorSliderVisible="{x:Bind IsColorSliderVisible, Mode=OneWay}"
   IsColorChannelTextInputVisible="{x:Bind IsColorChannelTextInputVisible, Mode=OneWay}"

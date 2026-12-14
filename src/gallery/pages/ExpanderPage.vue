@@ -25,7 +25,7 @@
           ExampleHeight="160"
           HeaderText="{x:Bind $t('sample.expander.text-header-content'), Mode=OneWay}"
           Theme="{x:Bind pageTheme, Mode=OneWay}"
-          Vue="{x:Bind example1Code, Mode=OneWay}">
+          Xaml="{x:Bind example1Code, Mode=OneWay}">
           <ControlExample.Example>
             <Expander
               IsExpanded="{x:Bind expander1Expanded, Mode=TwoWay}"
@@ -51,7 +51,7 @@
           SampleDefinition="Expander\ModifyingExpandersContentAlignment.txt"
           HeaderText="{x:Bind $t('sample.expander.content-alignment'), Mode=OneWay}"
           Theme="{x:Bind pageTheme, Mode=OneWay}"
-          Vue="{x:Bind example2Code, Mode=OneWay}">
+          Xaml="{x:Bind example2Code, Mode=OneWay}">
           <ControlExample.Example>
             <Expander Width="500" MaxWidth="100%" Padding="0" HorizontalContentAlignment="Left">
               <Expander.Header>

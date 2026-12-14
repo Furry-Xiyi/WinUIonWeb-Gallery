@@ -11,7 +11,7 @@
       </div>
 
       <div class="gallery-page-content">
-        <ControlExample class="basic-input-example-theme" :HeaderText="$t('sample.animatedvisualplayer.playback')" :Theme="pageTheme" :Vue="playerCode">
+        <ControlExample class="basic-input-example-theme" :HeaderText="$t('sample.animatedvisualplayer.playback')" :Theme="pageTheme" :Xaml="playerXaml">
           <ControlExample.Example>
             <div class="animated-visual-player-sample">
               <TextBlock class="animated-visual-player-copy" :Text="$t('sample.animatedvisualplayer.description')" TextWrapping="WrapWholeWords" />
@@ -87,7 +87,25 @@ const reverse = () => {
   playerRef.value?.PlayAsync(1, 0, false);
 };
 
-const playerCode = computed(() => '<AnimatedVisualPlayer :Source="logoSource" :AutoPlay="false" />');
+const playerXaml = `<StackPanel Spacing="12">
+  <AnimatedVisualPlayer x:Name="Player" Source="{x:Bind logoSource}"
+                        AutoPlay="False" PlaybackRate="{x:Bind playbackRate, Mode=OneWay}" />
+  <StackPanel Orientation="Horizontal" Spacing="4">
+    <Button Click="play" AutomationProperties.Name="Play">
+      <FontIcon Glyph="&#xE768;" />
+    </Button>
+    <ToggleButton Click="OnPauseButtonClick" IsChecked="{x:Bind paused, Mode=OneWay}"
+                  AutomationProperties.Name="Pause">
+      <FontIcon Glyph="&#xE769;" />
+    </ToggleButton>
+    <Button Click="stop" AutomationProperties.Name="Stop">
+      <FontIcon Glyph="&#xE71A;" />
+    </Button>
+    <Button Click="reverse" AutomationProperties.Name="Reverse">
+      <FontIcon Glyph="&#xE892;" />
+    </Button>
+  </StackPanel>
+</StackPanel>`;
 
 const ButtonContent1 = ButtonContentComputed(() => ButtonContentUnref(isFavoriteState) ? '' : '');
 </script>

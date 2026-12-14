@@ -21,7 +21,7 @@
               SampleDefinition="RadioButton\RadioButtonGroup.txt"
               HeaderText="{x:Bind $t('sample.radiobutton.group'), Mode=OneWay}"
               Theme="{x:Bind pageTheme, Mode=OneWay}"
-              Vue="{x:Bind radioButtonGroupVue, Mode=OneWay}">
+              Xaml="{x:Bind radioButtonGroupXaml, Mode=OneWay}">
               <StackPanel>
                 <RadioButtons Header="{x:Bind $t('sample.options-colon'), Mode=OneWay}">
                   <RadioButton AutomationProperties.AutomationId="Option1RadioButton" Checked="RadioButton_Checked" Content="{x:Bind $t('text.option-1'), Mode=OneWay}" />
@@ -39,7 +39,7 @@
               SampleDefinition="RadioButton\RadioButtonStrings.txt"
               HeaderText="{x:Bind $t('sample.radiobutton.strings'), Mode=OneWay}"
               Theme="{x:Bind pageTheme, Mode=OneWay}"
-              Vue="{x:Bind radioButtonStringsVue, Mode=OneWay}">
+              Xaml="{x:Bind radioButtonStringsXaml, Mode=OneWay}">
               <StackPanel>
                 <RadioButtons
                   Header="{x:Bind $t('sample.background'), Mode=OneWay}"
@@ -126,30 +126,30 @@ const BorderBrush_SelectionChanged = ({ SelectedIndex, SelectedItem }) => {
   else controlOutputBorder.value = colors.White;
 };
 
-const radioButtonGroupVue = `<RadioButtons Header="{x:Bind $t('sample.options-colon'), Mode=OneWay}">
+const radioButtonGroupXaml = `<RadioButtons Header="{x:Bind $t('sample.options-colon'), Mode=OneWay}">
   <RadioButton Checked="RadioButton_Checked" Content="{x:Bind $t('text.option-1'), Mode=OneWay}" />
   <RadioButton Checked="RadioButton_Checked" Content="{x:Bind $t('text.option-2'), Mode=OneWay}" />
   <RadioButton Checked="RadioButton_Checked" Content="{x:Bind $t('text.option-3'), Mode=OneWay}" />
 </RadioButtons>`;
 
-const radioButtonStringsVue = `<StackPanel>
-<RadioButtons Header="{x:Bind $t('sample.background'), Mode=OneWay}" MaxColumns="3" SelectedIndex="0">
-  <x:String>Green</x:String>
-  <x:String>Yellow</x:String>
-  <x:String>White</x:String>
-</RadioButtons>
-<RadioButtons Header="{x:Bind $t('sample.border'), Mode=OneWay}" MaxColumns="3" SelectedIndex="1">
-  <x:String>Green</x:String>
-  <x:String>Yellow</x:String>
-  <x:String>White</x:String>
-</RadioButtons>
-
-<Border
-  Height="50"
-  Margin="0,10"
-  Background="#FFFFFFFF"
-  BorderBrush="#FFFFD700"
-  BorderThickness="10" />
+const radioButtonStringsXaml = `<StackPanel>
+  <RadioButtons Header="{x:Bind $t('sample.background'), Mode=OneWay}" MaxColumns="3"
+                SelectedIndex="{x:Bind backgroundSelectedIndex, Mode=OneWay}"
+                SelectionChanged="BackgroundColor_SelectionChanged">
+    <x:String>Green</x:String>
+    <x:String>Yellow</x:String>
+    <x:String>White</x:String>
+  </RadioButtons>
+  <RadioButtons Header="{x:Bind $t('sample.border'), Mode=OneWay}" MaxColumns="3"
+                SelectedIndex="{x:Bind borderSelectedIndex, Mode=OneWay}"
+                SelectionChanged="BorderBrush_SelectionChanged">
+    <x:String>Green</x:String>
+    <x:String>Yellow</x:String>
+    <x:String>White</x:String>
+  </RadioButtons>
+  <Border Height="50" Margin="0,10" BorderThickness="10"
+          Background="{x:Bind controlOutputBackground, Mode=OneWay}"
+          BorderBrush="{x:Bind controlOutputBorder, Mode=OneWay}" />
 </StackPanel>`;
 const ButtonContent1 = ButtonContentComputed(() => ButtonContentUnref(isFavoriteState) ? '' : '');
 </script>

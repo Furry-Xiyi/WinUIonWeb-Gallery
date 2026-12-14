@@ -12,7 +12,6 @@
     :options="resolveProp(Options)"
     :xaml="resolveProp(Xaml)"
     :cSharp="resolveProp(CSharp)"
-    :vue="resolveProp(Vue)"
     :xamlSource="resolveProp(XamlSource)"
     :cSharpSource="resolveProp(CSharpSource)"
     :sampleDefinition="resolveProp(SampleDefinition)"
@@ -134,7 +133,6 @@ const props = defineProps({
   Options: { type: [String, Number, Boolean, Object], default: null },
   Xaml: { type: String, default: '' },
   CSharp: { type: String, default: '' },
-  Vue: { type: String, default: '' },
   XamlSource: { type: String, default: '' },
   CSharpSource: { type: String, default: '' },
   SampleDefinition: { type: String, default: '' },

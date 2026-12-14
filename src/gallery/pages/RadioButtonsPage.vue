@@ -11,7 +11,7 @@
       </div>
     </div>
 
-    <ControlExample class="basic-input-example-theme" :headerText="$t('sample.radiobutton.group')" :theme="pageTheme" :vue="radioButtonGroupVue">
+    <ControlExample class="basic-input-example-theme" :headerText="$t('sample.radiobutton.group')" :theme="pageTheme" :Xaml="radioButtonGroupXaml">
       <template #example>
         <RadioButton
           :Header="$t('text.options')"
@@ -27,7 +27,7 @@
       </template>
     </ControlExample>
 
-    <ControlExample class="basic-input-example-theme" :headerText="$t('sample.radiobutton.strings')" :theme="pageTheme" :vue="radioButtonStringsVue">
+    <ControlExample class="basic-input-example-theme" :headerText="$t('sample.radiobutton.strings')" :theme="pageTheme" :Xaml="radioButtonStringsXaml">
       <template #example>
         <div class="vertical-stack">
           <RadioButton
@@ -78,25 +78,32 @@ const optionOutputText = computed(() => selectedOptionIndex.value < 0
 
 const backgroundColors = ['#008000', '#FFFF00', '#FFFFFF'];
 const borderColors = ['#006400', '#FFD700', '#FFFFFF'];
+const backgroundColor = computed(() => backgroundColors[backgroundIndex.value]);
+const borderColor = computed(() => borderColors[borderIndex.value]);
 const colorOutputStyle = computed(() => ({
-  backgroundColor: backgroundColors[backgroundIndex.value],
-  borderColor: borderColors[borderIndex.value]
+  backgroundColor: backgroundColor.value,
+  borderColor: borderColor.value
 }));
 
 const onOptionSelectionChanged = (event) => {
   selectedOptionIndex.value = event.SelectedIndex;
 };
 
-const radioButtonGroupVue = `<RadioButton Header="Options:">
+const radioButtonGroupXaml = `<RadioButtons Header="Options:" SelectedIndex="-1">
   <RadioButton Content="Option 1" />
   <RadioButton Content="Option 2" />
   <RadioButton Content="Option 3" />
-</RadioButton>`;
+</RadioButtons>`;
 
-const radioButtonStringsVue = `<RadioButton Header="Background" MaxColumns="3" :SelectedIndex="0" :ItemsSource="['Green', 'Yellow', 'White']" />
-<RadioButton Header="Border" MaxColumns="3" :SelectedIndex="1" :ItemsSource="['Green', 'Yellow', 'White']" />
-
-<div style="height: 50px; margin: 0 10px; border: 10px solid #FFD700; background: #FFFFFF;" />`;
+const radioButtonStringsXaml = `<StackPanel>
+  <RadioButtons Header="Background" MaxColumns="3" SelectedIndex="{x:Bind backgroundIndex, Mode=TwoWay}"
+                ItemsSource="{x:Bind colorItems}" />
+  <RadioButtons Header="Border" MaxColumns="3" SelectedIndex="{x:Bind borderIndex, Mode=TwoWay}"
+                ItemsSource="{x:Bind colorItems}" />
+  <Border Height="50" Margin="0,10" BorderThickness="10"
+          Background="{x:Bind backgroundColor, Mode=OneWay}"
+          BorderBrush="{x:Bind borderColor, Mode=OneWay}" />
+</StackPanel>`;
 const ButtonContent1 = ButtonContentComputed(() => ButtonContentUnref(isFavoriteState) ? '' : '');
 </script>
 

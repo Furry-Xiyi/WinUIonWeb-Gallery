@@ -141,7 +141,6 @@ const props = defineProps({
   options: { type: [String, Number, Boolean, Object], default: null },
   xaml: { type: String, default: '' },
   cSharp: { type: String, default: '' },
-  vue: { type: String, default: '' },
   xamlSource: { type: String, default: '' },
   cSharpSource: { type: String, default: '' },
   sampleDefinition: { type: String, default: '' },
@@ -191,9 +190,6 @@ const codeTabs = computed(() => {
     const value = item.Value && typeof item.Value === 'object' && 'Color' in item.Value ? item.Value.Color : item.Value;
     return typeof value === 'boolean' ? value ? 'True' : 'False' : String(value);
   });
-  if (props.vue) {
-    tabs.push({ kind: 'vue', text: t('text.vue'), code: props.vue });
-  }
   if (props.xaml || props.xamlSource || definition.value.xaml) {
     tabs.push({ kind: 'xaml', text: t('text.xaml'), code: substitute(props.xaml || props.xamlSource || definition.value.xaml) });
   }

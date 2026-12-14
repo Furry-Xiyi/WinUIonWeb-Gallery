@@ -12,10 +12,10 @@
           </div>
         </div>
       <div class="gallery-page-content">
-        <ControlExample class="basic-input-example-theme" SampleDefinition="ToggleSwitch\ToggleSwitchSimple.txt" Theme="{x:Bind pageTheme, Mode=OneWay}" Vue="{x:Bind toggleSwitchSimpleVue, Mode=OneWay}" HeaderText="{x:Bind $t('text.a-simple-toggleswitch'), Mode=OneWay}">
+        <ControlExample class="basic-input-example-theme" SampleDefinition="ToggleSwitch\ToggleSwitchSimple.txt" Theme="{x:Bind pageTheme, Mode=OneWay}" Xaml="{x:Bind toggleSwitchSimpleXaml, Mode=OneWay}" HeaderText="{x:Bind $t('text.a-simple-toggleswitch'), Mode=OneWay}">
                 <ToggleSwitch />
             </ControlExample>
-            <ControlExample class="basic-input-example-theme" SampleDefinition="ToggleSwitch\ToggleSwitchCustom.txt" Theme="{x:Bind pageTheme, Mode=OneWay}" Vue="{x:Bind toggleSwitchCustomVue, Mode=OneWay}" HeaderText="{x:Bind $t('sample.toggleswitch.custom'), Mode=OneWay}">
+            <ControlExample class="basic-input-example-theme" SampleDefinition="ToggleSwitch\ToggleSwitchCustom.txt" Theme="{x:Bind pageTheme, Mode=OneWay}" Xaml="{x:Bind toggleSwitchCustomXaml, Mode=OneWay}" HeaderText="{x:Bind $t('sample.toggleswitch.custom'), Mode=OneWay}">
                 <StackPanel Orientation="Horizontal">
                   <ToggleSwitch
                     Header="{x:Bind $t('sample.toggle-work'), Mode=OneWay}"
@@ -50,10 +50,11 @@ const { isFavoriteState, pageTheme, toggleTheme, toggleFavorite } = createPageSt
 
 const workToggle = ref(true);
 
-const toggleSwitchSimpleVue = `<ToggleSwitch AutomationProperties.Name="simple ToggleSwitch" />`;
-const toggleSwitchCustomVue = `<StackPanel Orientation="Horizontal">
-  <ToggleSwitch Header="{x:Bind $t('sample.toggle-work'), Mode=OneWay}" OffContent="{x:Bind $t('sample.do-work'), Mode=OneWay}" OnContent="{x:Bind $t('sample.working'), Mode=OneWay}" IsOn="{x:Bind true, Mode=OneWay}" />
-  <ProgressRing IsActive="{x:Bind true, Mode=OneWay}" Width="32" />
+const toggleSwitchSimpleXaml = `<ToggleSwitch AutomationProperties.Name="Simple toggle switch" />`;
+const toggleSwitchCustomXaml = `<StackPanel Orientation="Horizontal">
+  <ToggleSwitch Header="Toggle work" OffContent="Do work" OnContent="Working"
+                IsOn="{x:Bind workToggle, Mode=TwoWay}" />
+  <ProgressRing IsActive="{x:Bind workToggle, Mode=OneWay}" Width="32" />
 </StackPanel>`;
 const ButtonContent1 = ButtonContentComputed(() => ButtonContentUnref(isFavoriteState) ? '' : '');
 </script>
