@@ -3,6 +3,7 @@
 import { Button, RichTextBlock, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
 import { Paragraph, Run, useI18n } from 'winuionweb/runtime'
 import ControlExample from '../../components/ControlExample.vue'
+import { galleryAcrylicEnabled } from '../../utils/galleryMaterials'
 import { createPageState } from '../../utils/pageState'
 
 const { locale } = useI18n()
@@ -10,7 +11,7 @@ const t = (en: string, zh: string) => locale === 'zh-CN' ? zh : en
 const { pageTheme } = createPageState('xamlstyles')
 const customButtonStyle = {
   Style: '{StaticResource ButtonRevealStyle}',
-  Background: '{ThemeResource AccentAcrylicBackgroundFillColorDefaultBrush}',
+  Background: galleryAcrylicEnabled ? '{ThemeResource AccentAcrylicBackgroundFillColorDefaultBrush}' : '{ThemeResource AccentFillColorDefaultBrush}',
   MinWidth: 200
 }
 const implicitTextStyle = { FontSize: 16, FontFamily: 'Consolas', FontWeight: 'Bold' }

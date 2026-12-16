@@ -38,8 +38,9 @@
                 HeaderIcon="&#xE2B1;">
                 <RadioButtons SelectedIndex="{x:Bind MaterialIndex, Mode=OneWay}" SelectionChanged="onMaterialSelectionChanged">
                   <RadioButton Content="{x:Bind MicaLabel}" />
-                  <RadioButton Content="{x:Bind AcrylicLabel}" />
-                  <RadioButton Content="{x:Bind AcrylicThinLabel}" />
+                  <RadioButton v-if="!galleryAcrylicEnabled" :Content="MicaAltLabel" />
+                  <RadioButton v-if="galleryAcrylicEnabled" Content="{x:Bind AcrylicLabel}" />
+                  <RadioButton v-if="galleryAcrylicEnabled" Content="{x:Bind AcrylicThinLabel}" />
                 </RadioButtons>
               </Expander>
             </Grid>
@@ -137,6 +138,7 @@
 </template>
 
 <script setup>
+import { galleryAcrylicEnabled, galleryMaterialOptions } from '../../utils/galleryMaterials';
 import { computed, inject } from 'vue';
 import { BreadcrumbBar } from 'winuionweb';
 import { Expander } from 'winuionweb';
@@ -180,6 +182,7 @@ const DarkThemeLabel = computed(() => t('text.dark'));
 const MaterialLabel = computed(() => t('text.material'));
 const MaterialDescription = computed(() => t('text.choose-the-app-background-material'));
 const MicaLabel = computed(() => t('text.mica'));
+const MicaAltLabel = computed(() => t('sample.systembackdrops.backdrop.mica-alt'));
 const AcrylicLabel = computed(() => t('text.acrylic'));
 const AcrylicThinLabel = computed(() => t('text.acrylic-thin'));
 const MaterialVisibility = computed(() => isHostedInUwpWebView.value || galleryWindowBackdrop?.value ? 'Visible' : 'Collapsed');
@@ -197,7 +200,7 @@ const aboutLibraries = [
   { name: 'rtf.js', role: 'settings.libraries.rtf', source: 'https://github.com/tbluemel/rtf.js' },
 ];
 const themeOptions = ['system', 'light', 'dark'];
-const materialOptions = ['mica', 'acrylic', 'acrylic-thin'];
+const materialOptions = galleryMaterialOptions;
 const NavigationTransitionInfoOptions = [
   {
     Key: 'DefaultNavigationTransitionInfo',

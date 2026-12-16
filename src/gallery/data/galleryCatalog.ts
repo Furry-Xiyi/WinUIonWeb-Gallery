@@ -1,3 +1,4 @@
+import { isGalleryExampleAvailable } from '../../utils/galleryMaterials';
 import wrapPanelImage from '../../assets/GalleryWrapPanel.png';
 import chartImage from '../../assets/GalleryChart.png';
 import artAnnotatedScrollBar from '../../assets/GalleryAnnotatedScrollBar.png';
@@ -325,7 +326,7 @@ const officialTitle = (item: GalleryItem) => englishResources[`catalog.item.${it
 const compareItems = (left: GalleryItem, right: GalleryItem) => officialTitle(left).localeCompare(officialTitle(right), 'en-US');
 
 export const getGalleryGroups = (t: GalleryTranslator, order: 'section' | 'navigation' = 'section'): GalleryGroup[] => groupDefinitions.map(group => {
-  const items = group.Items.map(item => ({
+  const items = group.Items.filter(item => isGalleryExampleAvailable(item.UniqueId)).map(item => ({
     UniqueId: item.UniqueId,
     Title: t(`catalog.item.${item.UniqueId}.title`),
     Subtitle: t(`catalog.item.${item.UniqueId}.subtitle`),

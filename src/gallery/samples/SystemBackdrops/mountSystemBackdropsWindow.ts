@@ -6,6 +6,7 @@ import enUS from '../../Strings/en-US/Resources'
 import zhCN from '../../Strings/zh-CN/Resources'
 import { attachSystemBackdropWindow, type SystemBackdropWindowHandle, type SystemBackdropTheme } from 'winuionweb/runtime'
 import { toSystemBackdropConfig, type SystemBackdropConfig } from 'winuionweb/runtime'
+import { galleryAcrylicEnabled } from '../../../utils/galleryMaterials'
 import { createGalleryBackdropAdapter } from '../../../utils/windowsBackdrop'
 import { connectWindowTitleBarFrame } from 'winuionweb/api'
 
@@ -13,9 +14,11 @@ export type SampleBackdropType = 'None' | 'Mica' | 'MicaAlt' | 'Acrylic' | 'Acry
 export interface SystemBackdropSampleSession {
   Kind?: 'SystemBackdrops' | 'TitleBarDragRegions' | 'TitleBarEndToEnd' | 'CreateMultipleWindows'
   handle: SystemBackdropWindowHandle
+  builtIn?: boolean
   allowedBackdrops: SampleBackdropType[]
   locale: Locale
   Ready(): void
+  IsReady?: boolean
   Detach?(): void
 }
 export interface WindowSampleRecoveryFailure {
@@ -34,6 +37,7 @@ interface StoredSampleSession {
   allowedBackdrops: SampleBackdropType[]
   locale: Locale
   HandleId: string | number
+  builtIn?: boolean
   NativeAssociationToken?: string
   RequestedBackdrop: SystemBackdropConfig | null
   RequestedTheme: SystemBackdropTheme
@@ -41,6 +45,11 @@ interface StoredSampleSession {
 }
 const storageKey = (id: string) => `WinUI.WindowSample.${id}`
 const backdropTypes: readonly SampleBackdropType[] = ['None', 'Mica', 'MicaAlt', 'Acrylic', 'AcrylicThin']
+function availableBackdrops(types: SampleBackdropType[]) {
+  if (galleryAcrylicEnabled) return types
+  const options = types.filter(type => type !== 'Acrylic' && type !== 'AcrylicThin')
+  return options.some(type => type === 'Mica' || type === 'MicaAlt') ? options : ['Mica', 'MicaAlt', 'None'] as SampleBackdropType[]
+}
 const sampleKinds = ['SystemBackdrops', 'TitleBarDragRegions', 'TitleBarEndToEnd', 'CreateMultipleWindows'] as const
 const readStoredSession = (owner: Window, id: string): StoredSampleSession | undefined => {
   try {
@@ -57,7 +66,7 @@ const persistSession = (owner: Window, id: string, session: SystemBackdropSample
   const previous = readStoredSession(owner, id)
   writeStoredSession(owner, {
     Version: 1, Id: id, Kind: session.Kind ?? 'SystemBackdrops', allowedBackdrops: session.allowedBackdrops, locale: session.locale,
-    HandleId: session.handle.Id, NativeAssociationToken: session.handle.NativeAssociationToken,
+    HandleId: session.handle.Id, builtIn: session.builtIn, NativeAssociationToken: session.handle.NativeAssociationToken,
     RequestedBackdrop: state.RequestedBackdrop, RequestedTheme: state.RequestedTheme, SampleState: previous?.SampleState,
   })
 })
@@ -78,21 +87,37 @@ export const readSystemBackdropSampleSession = async (): Promise<SystemBackdropS
   if (!id) return undefined
   let session: SystemBackdropSampleSession | undefined
   try { session = (window.opener as SampleWindow | null)?.__winuiSystemBackdropSamples?.get(id) } catch { /* The sample can reconnect without a same-origin opener. */ }
-  if (!session || session.handle.State.Status === 'Closed') {
+  const childOwnsSoftBackdrop = !!(window as Window & { winUIOnWebMicaWallpaper?: unknown }).winUIOnWebMicaWallpaper &&
+    (session?.Kind ?? 'SystemBackdrops') === 'SystemBackdrops'
+  if (!session || session.handle.State.Status === 'Closed' || childOwnsSoftBackdrop || session.IsReady && (session.Kind ?? 'SystemBackdrops') === 'SystemBackdrops') {
     const url = new URL(window.location.href)
     const stored = readStoredSession(window, id)
     const queryKind = url.searchParams.get('systemBackdropSampleKind')
     const Kind = stored?.Kind ?? (sampleKinds.includes(queryKind as typeof sampleKinds[number]) ? queryKind as typeof sampleKinds[number] : 'SystemBackdrops')
-    const allowedBackdrops = stored?.allowedBackdrops ?? (url.searchParams.get('systemBackdropSampleBackdrops') ?? 'Mica,MicaAlt,Acrylic,None').split(',').filter((type): type is SampleBackdropType => backdropTypes.includes(type as SampleBackdropType))
+    const originalBackdrops = stored?.allowedBackdrops ?? (url.searchParams.get('systemBackdropSampleBackdrops') ?? 'Mica,MicaAlt,Acrylic,None').split(',').filter((type): type is SampleBackdropType => backdropTypes.includes(type as SampleBackdropType))
+    const allowedBackdrops = Kind === 'SystemBackdrops' ? availableBackdrops(originalBackdrops) : originalBackdrops
+    const builtIn = stored?.builtIn ?? session?.builtIn ?? (url.searchParams.has('systemBackdropSampleBuiltIn')
+      ? url.searchParams.get('systemBackdropSampleBuiltIn') === '1' : originalBackdrops.length === 4)
+    const requested = stored?.RequestedBackdrop
+    const restoredBackdrop = !galleryAcrylicEnabled && requested?.Type === 'DesktopAcrylic'
+      ? { Type: 'Mica', Kind: 'Base' } as const : requested
     const locale = stored?.locale ?? (url.searchParams.get('systemBackdropSampleLocale') === 'zh-CN' ? 'zh-CN' : 'en-US')
+    const stale = session && (session.IsReady || childOwnsSoftBackdrop) && Kind === 'SystemBackdrops' && session.handle.State.Status !== 'Closed' ? session.handle : undefined
     try {
+      if (stale) {
+        // The chrome is already the same actual window; abandon the blank
+        // document's subscriptions, not the window. Its queued material work
+        // must never prevent this renderer from mounting.
+        const retiring = stale.Dispose().catch(error => console.warn(error))
+        await Promise.race([retiring, new Promise(resolve => setTimeout(resolve, 240))])
+      }
       const handle = await attachSystemBackdropWindow(document.getElementById('app')!, {
         adapter: Kind === 'SystemBackdrops' ? createGalleryBackdropAdapter() : undefined,
         id: stored?.HandleId ?? id, nativeAssociationToken: stored?.NativeAssociationToken,
-        theme: stored?.RequestedTheme ?? 'Default',
-        backdrop: stored ? stored.RequestedBackdrop : Kind === 'SystemBackdrops' && allowedBackdrops[0] === 'Acrylic' ? { Type: 'DesktopAcrylic', Kind: 'Base' } : { Type: 'Mica', Kind: 'Base' },
+        theme: stored?.RequestedTheme ?? stale?.State.RequestedTheme ?? 'Default',
+        backdrop: stored ? restoredBackdrop : Kind === 'SystemBackdrops' && allowedBackdrops[0] === 'Acrylic' ? { Type: 'DesktopAcrylic', Kind: 'Base' } : { Type: 'Mica', Kind: 'Base' },
       })
-      session = { Kind, handle, allowedBackdrops, locale, Ready() {} }
+      session = { Kind, handle, allowedBackdrops, builtIn, locale, Ready() {} }
     } catch (RecoveryError) { return { Kind, allowedBackdrops, locale, RecoveryError, RequestedTheme: stored?.RequestedTheme ?? 'Default' } }
     // A handle reconstructed in this document must be reattached after its
     // next reload: timers and callbacks in this runtime end at navigation.
@@ -102,20 +127,21 @@ export const readSystemBackdropSampleSession = async (): Promise<SystemBackdropS
 }
 
 /** Load a separate runtime so popup controls and Teleport use their own document. */
-export const mountWindowSampleSession = (_element: HTMLElement, handle: SystemBackdropWindowHandle, options: Pick<SystemBackdropSampleSession, 'Kind' | 'allowedBackdrops' | 'locale'>) => {
+export const mountWindowSampleSession = (_element: HTMLElement, handle: SystemBackdropWindowHandle, options: Pick<SystemBackdropSampleSession, 'Kind' | 'allowedBackdrops' | 'locale' | 'builtIn'>) => {
   if (handle.Window && handle.Window !== window) {
     const owner = window as SampleWindow
     const samples = owner.__winuiSystemBackdropSamples ??= new Map()
     const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
     let timeout: number | undefined = window.setTimeout(() => { samples.delete(id); void handle.Close() }, 30000)
     let stop = () => {}
-    const session = { handle, ...options, Ready: () => { window.clearTimeout(timeout); timeout = undefined; stop() } }
+    const session: SystemBackdropSampleSession = { handle, ...options, Ready: () => { session.IsReady = true; window.clearTimeout(timeout); timeout = undefined; stop() } }
     samples.set(id, session)
     stop = persistSession(handle.Window, id, session)
     const url = new URL(window.location.href)
     url.searchParams.set('systemBackdropSample', id)
     url.searchParams.set('systemBackdropSampleKind', options.Kind ?? 'SystemBackdrops')
     url.searchParams.set('systemBackdropSampleBackdrops', options.allowedBackdrops.join(','))
+    if (options.builtIn != null) url.searchParams.set('systemBackdropSampleBuiltIn', options.builtIn ? '1' : '0')
     url.searchParams.set('systemBackdropSampleLocale', options.locale)
     url.hash = ''
     handle.Window.location.replace(url.href)
@@ -124,10 +150,11 @@ export const mountWindowSampleSession = (_element: HTMLElement, handle: SystemBa
   return undefined
 }
 
-export const mountSystemBackdropsWindow = (element: HTMLElement, handle: SystemBackdropWindowHandle, allowedBackdrops: SampleBackdropType[], locale: Locale = 'en-US') => {
-  const cleanup = mountWindowSampleSession(element, handle, { Kind: 'SystemBackdrops', allowedBackdrops, locale })
+export const mountSystemBackdropsWindow = (element: HTMLElement, handle: SystemBackdropWindowHandle, allowedBackdrops: SampleBackdropType[], locale: Locale = 'en-US', builtIn = false) => {
+  allowedBackdrops = availableBackdrops(allowedBackdrops)
+  const cleanup = mountWindowSampleSession(element, handle, { Kind: 'SystemBackdrops', allowedBackdrops, builtIn, locale })
   if (cleanup) return cleanup
-  const app = createApp(allowedBackdrops.length === 4 ? SampleBuiltInSystemBackdropsWindow : SampleSystemBackdropsWindow, { handle, allowedBackdrops })
+  const app = createApp(builtIn ? SampleBuiltInSystemBackdropsWindow : SampleSystemBackdropsWindow, { handle, allowedBackdrops })
   app.provide(i18nKey, createI18n(locale, { 'en-US': enUS, 'zh-CN': zhCN }))
   const releaseTitleBarFrame = connectWindowTitleBarFrame(element, handle.TitleBarHost)
   app.mount(element)

@@ -70,7 +70,7 @@
       <ColorTile Grid.Column="2" Background="{ThemeResource ControlStrongStrokeColorDisabledBrush}" ColorBrushName="ControlStrongStrokeColorDisabledBrush" :ColorExplanation="tr('Disabled')" :ColorName="tr('Control Strong Stroke / Disabled')" ShowSeparator="False" />
     </Grid>
     <ColorPageExample :Title="tr('Surface Stroke')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Used for strokes on background surfaces, ie: flyouts, windows, dialogs.')">
-      <Grid Width="120" Height="40" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}" />
+      <Grid Width="120" Height="40" :Background="galleryAcrylicEnabled ? '{ThemeResource AcrylicBackgroundFillColorBaseBrush}' : '{ThemeResource SolidBackgroundFillColorBaseBrush}'" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}" />
     </ColorPageExample>
     <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
       <Grid.ColumnDefinitions>
@@ -81,7 +81,7 @@
       <ColorTile Grid.Column="2" Background="{ThemeResource SurfaceStrokeColorFlyoutBrush}" ColorBrushName="SurfaceStrokeColorFlyoutBrush" :ColorExplanation="tr('Control flyouts, always dark')" :ColorName="tr('Surface Stroke / Flyout')" ShowSeparator="False" />
     </Grid>
     <ColorPageExample :Title="tr('Divider Stroke')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Used for divider and graphic lines.')">
-      <Grid Width="120" Height="40" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
+      <Grid Width="120" Height="40" :Background="galleryAcrylicEnabled ? '{ThemeResource AcrylicBackgroundFillColorBaseBrush}' : '{ThemeResource SolidBackgroundFillColorBaseBrush}'" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
         <Border Width="1" HorizontalAlignment="Center" VerticalAlignment="Stretch" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1" />
       </Grid>
     </ColorPageExample>
@@ -112,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+import { galleryAcrylicEnabled } from '../../../utils/galleryMaterials'
 import { Border } from 'winuionweb';
 import { Button } from 'winuionweb';
 import ColorPageExample from './ColorPageExample.vue';

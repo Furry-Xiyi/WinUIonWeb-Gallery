@@ -1,6 +1,6 @@
 import { createAcrylicInAppLayer, createAcrylicMaterialLayer, createAcrylicMaterialStyle, createAcrylicNoiseLayer } from 'winuionweb/api'
 import {
-  createBrowserSystemBackdropHostAdapter, getDesktopAcrylicBrushProfile,
+  createBrowserSystemBackdropHostAdapter, createWallpaperMicaHostAdapter, getDesktopAcrylicBrushProfile, type MicaWallpaperFrame,
   type DesktopAcrylicBackdropConfig, type SystemBackdropCapabilities, type SystemBackdropHostAdapter, type SystemBackdropHostTarget,
 } from 'winuionweb/windowing'
 
@@ -66,6 +66,35 @@ interface DesktopBackdropBridge {
 function bridgeFor(owner: Window | null | undefined): DesktopBackdropBridge | undefined {
   try { return (owner as (Window & { winUIOnWebBackdrop?: DesktopBackdropBridge }) | undefined)?.winUIOnWebBackdrop }
   catch { return undefined }
+}
+type WallpaperBridge = {
+  Read(theme: 'Light' | 'Dark', revision?: string): Promise<(Omit<MicaWallpaperFrame, 'Image'> & { Image?: string }) | null>
+  SubscribeGeometry?(listener: (geometry: NonNullable<MicaWallpaperFrame['Geometry']>) => void): () => void
+  Subscribe(listener: () => void): () => void
+  SupportsAcrylic?: () => Promise<boolean>
+  ApplyAcrylic?: (kind: 'none' | 'Base' | 'Thin', theme: 'Light' | 'Dark', active: boolean) => Promise<boolean>
+}
+function wallpaperBridgeFor(owner?: Window | null): WallpaperBridge | undefined {
+  try { return (owner as (Window & { winUIOnWebMicaWallpaper?: WallpaperBridge }) | undefined)?.winUIOnWebMicaWallpaper }
+  catch { return undefined }
+}
+const cachedWallpaper = new WeakMap<Document, Map<'Light' | 'Dark', { time: number; cached?: MicaWallpaperFrame; pending?: Promise<MicaWallpaperFrame | null> }>>()
+function readWallpaper(owner: Window, theme: 'Light' | 'Dark') {
+  const bridge = wallpaperBridgeFor(owner)
+  if (!bridge) return Promise.resolve(null)
+  const document = owner.document
+  let variants = cachedWallpaper.get(document)
+  if (!variants) cachedWallpaper.set(document, variants = new Map())
+  const entry = variants.get(theme) ?? { time: 0 }
+  variants.set(theme, entry)
+  if (entry.pending) return entry.pending
+  if (Date.now() - entry.time < 20) return Promise.resolve(entry.cached ?? null)
+  entry.pending = bridge.Read(theme, entry.cached?.Revision).then(frame => {
+    const image = frame?.Image ?? (frame?.Revision === entry.cached?.Revision ? entry.cached?.Image : undefined)
+    entry.cached = frame && image ? { ...frame, Image: image } : undefined
+    return entry.cached ?? null
+  }).finally(() => { entry.time = Date.now(); entry.pending = undefined })
+  return entry.pending
 }
 const supported: SystemBackdropCapabilities = {
   NativeSystemBackdrop: true,
@@ -206,8 +235,73 @@ function createSurfacePreview(element: HTMLElement) {
 }
 
 export function createGalleryBackdropAdapter(owner: Window = window, inlinePreview = false): SystemBackdropHostAdapter | undefined {
-  if (!bridgeFor(owner)) return undefined
   const browser = createBrowserSystemBackdropHostAdapter(owner)
+  if (!bridgeFor(owner)) {
+    if (!wallpaperBridgeFor(owner)) return undefined
+    // A popup starts as about:blank and gains its trusted preload only at
+    // the final Gallery document. Keep its existing window/handle but attach
+    // both wallpaper subscriptions to the newly bound Content document.
+    const contentChanged = new WeakMap<SystemBackdropHostTarget, Set<() => void>>()
+    const trackContent = (target: SystemBackdropHostTarget) => {
+      const listeners = new Set<() => void>()
+      contentChanged.set(target, listeners)
+      const bind = target.SetContentElement?.bind(target)
+      target.SetContentElement = element => {
+        bind?.(element)
+        for (const rebind of listeners) rebind()
+      }
+      return target
+    }
+    const subscribeDocument = (target: SystemBackdropHostTarget, subscribe: (host: Window) => (() => void) | undefined) => {
+      const listeners = contentChanged.get(target)
+      let previous: Document | undefined
+      let stop: (() => void) | undefined
+      const rebind = () => {
+        const document = target.Content.ownerDocument
+        if (previous === document) return
+        previous = document
+        try { stop?.() } catch { /* The original preload context may already be gone. */ }
+        stop = subscribe(document.defaultView ?? owner)
+      }
+      listeners?.add(rebind)
+      rebind()
+      return () => { listeners?.delete(rebind); try { stop?.() } catch { /* This document has gone away. */ } }
+    }
+    const platformAdapter: SystemBackdropHostAdapter = {
+      ...browser,
+      async CreateWindow(options) { return trackContent(await browser.CreateWindow(options)) },
+      async AttachWindow(element, options) { return trackContent(await browser.AttachWindow!(element, options)) },
+      async GetCapabilities(target) {
+        const bridge = wallpaperBridgeFor(target.Window)
+        if (target.Kind === 'Window' && await bridge?.SupportsAcrylic?.()) {
+          return { NativeSystemBackdrop: true, SupportedMaterials: ['DesktopAcrylic'], SupportedDesktopAcrylicKinds: ['Base', 'Thin'] }
+        }
+        return browser.GetCapabilities(target)
+      },
+      async ApplyBackdrop(target, backdrop, policy) {
+        const bridge = wallpaperBridgeFor(target.Window)
+        if (target.Kind !== 'Window' || !bridge?.ApplyAcrylic) return backdrop === null
+        if (backdrop && backdrop.Type !== 'DesktopAcrylic') return false
+        const ready = !!backdrop && policy.IsInputActive && policy.IsTransparencyEnabled && !policy.IsHighContrast && !policy.IsEnergySaverEnabled
+        const applied = await bridge.ApplyAcrylic(backdrop?.Kind ?? 'none', policy.Theme, ready)
+        if (applied && ready && backdrop) paintWindowBrush(target.Content, policy.Theme, backdrop)
+        else clearWindowBrush(target.Content)
+        return applied
+      },
+    }
+    return createWallpaperMicaHostAdapter(platformAdapter, {
+      Read: (target, theme) => readWallpaper(target.Content.ownerDocument.defaultView ?? owner, theme),
+      SubscribeGeometry: (target, notify) => subscribeDocument(target, host => wallpaperBridgeFor(host)?.SubscribeGeometry?.(notify)),
+      Subscribe: (target, notify) => subscribeDocument(target, host => {
+        const bridge = wallpaperBridgeFor(host)
+        if (!bridge) return undefined
+        const detach = bridge.Subscribe(notify)
+        // Desktop switches and slideshow frames can change without window movement.
+        const timer = owner.setInterval(notify, 3600)
+        return () => { owner.clearInterval(timer); detach?.() }
+      }),
+    })
+  }
   const nativeRegions = new WeakMap<SystemBackdropHostTarget, ReturnType<typeof createNativeBackdropRegion>>()
   const surfaces = new WeakMap<SystemBackdropHostTarget, ReturnType<typeof createSurfacePreview>>()
   return {

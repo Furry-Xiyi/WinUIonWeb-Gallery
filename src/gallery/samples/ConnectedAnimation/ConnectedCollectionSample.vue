@@ -31,7 +31,7 @@
           <Grid class="connected-source-visual connected-card-preview" Width="150" Height="110" CornerRadius="4"
             AutomationProperties.Name="{x:Bind Title}">
             <Image Source="{x:Bind ImageLocation}" Stretch="UniformToFill" />
-            <Border Padding="8,4" VerticalAlignment="Bottom" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}">
+            <Border Padding="8,4" VerticalAlignment="Bottom" :Background="galleryAcrylicEnabled ? '{ThemeResource AcrylicBackgroundFillColorBaseBrush}' : '{ThemeResource SolidBackgroundFillColorBaseBrush}'">
               <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{x:Bind Title}" />
             </Border>
           </Grid>
@@ -48,7 +48,7 @@
               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" @Click="repeaterClicked">
               <Grid CornerRadius="4">
                 <Image class="connected-source-visual" Source="{x:Bind ImageLocation}" Stretch="UniformToFill" />
-                <Border Padding="8,4" VerticalAlignment="Bottom" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}">
+                <Border Padding="8,4" VerticalAlignment="Bottom" :Background="galleryAcrylicEnabled ? '{ThemeResource AcrylicBackgroundFillColorBaseBrush}' : '{ThemeResource SolidBackgroundFillColorBaseBrush}'">
                   <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{x:Bind Title}" />
                 </Border>
               </Grid>
@@ -97,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import { galleryAcrylicEnabled } from '../../../utils/galleryMaterials'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { Border, Button, ColumnDefinition, FontIcon, Grid, GridView, Image, ItemsRepeater, ListView, RowDefinition, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
 import { ConnectedAnimationService, DataTemplate, DirectConnectedAnimationConfiguration, UniformGridLayout, useI18n, type ConnectedAnimation } from 'winuionweb/runtime'

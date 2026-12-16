@@ -29,7 +29,7 @@
                   <Grid
                     MinWidth="240"
                     Padding="16"
-                    Background="{ThemeResource AcrylicBackgroundFillColorDefaultBrush}"
+                    :Background="galleryAcrylicEnabled ? '{ThemeResource AcrylicBackgroundFillColorDefaultBrush}' : '{ThemeResource SolidBackgroundFillColorBaseBrush}'"
                     BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource OverlayCornerRadius}">
@@ -83,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import { galleryAcrylicEnabled } from '../../utils/galleryMaterials'
 import { computed, inject, provide, shallowReactive } from 'vue'
 import { Button } from 'winuionweb'
 import ControlExample from '../../components/ControlExample.vue'

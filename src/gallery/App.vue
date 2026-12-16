@@ -10,9 +10,9 @@
     :class="{ 'is-uwp-webview': isHostedInUwpWebView }"
     :style="{ '--GallerySearchMinWidth': titlebarSearchMinWidth + 'px' }"
     AutoRefreshDragRegions="True"
-    PreferredHeightOption="Tall"
-    :IsCaptionButtonsVisible="!isGitHubPages && (!desktopHost || desktopHost.Platform === 'win32')"
-    :CaptionButtonsFramework="desktopHost?.Platform === 'win32' ? 'Electron' : 'Tauri'"
+    :PreferredHeightOption="galleryTitleBarHeight"
+     :IsCaptionButtonsVisible="!isGitHubPages && captionPolicy.visible"
+    :CaptionButtonsFramework="captionPolicy.framework"
     Title="{x:Bind appTitle}"
     IsBackButtonVisible="{x:Bind canGoBack, Mode=OneWay}"
     IsBackButtonEnabled="{x:Bind canGoBack, Mode=OneWay}"
@@ -140,7 +140,8 @@
 </template>
 
 <script setup>
-import { getGalleryDesktopHost } from '../utils/desktopHost'
+import { galleryWindowMaterial, resolveGalleryMaterial } from '../utils/galleryMaterials'
+import { galleryCaptionPolicy, galleryTitleBarHeight, getGalleryDesktopHost } from '../utils/desktopHost'
 import { h, markRaw, nextTick, ref, shallowRef, watch, provide, inject, computed, onMounted, onBeforeUnmount, onErrorCaptured } from 'vue';
 import { TitleBar } from 'winuionweb';
 import { NavigationView } from 'winuionweb';
@@ -269,7 +270,7 @@ const isPaneOpen = ref(true);
 const themeSetting = ref(readStoredSetting('winui-theme-setting', 'system', ['system', 'light', 'dark']));
 const galleryWindowBackdrop = inject(applicationWindowBackdropKey, shallowRef(null));
 const multipleWindowManager = inject(multipleWindowManagerKey, null);
-const materialSetting = ref(readStoredSetting('winui-material-setting', 'mica', ['mica', 'acrylic', 'acrylic-thin']));
+const materialSetting = ref(resolveGalleryMaterial(readStoredSetting('winui-material-setting', 'mica', ['mica', 'mica-alt', 'acrylic', 'acrylic-thin'])));
 const navigationTransitionInfo = ref(readStoredNavigationTransitionInfo());
 const pageTransitionInfo = shallowRef(normalizeNavigationTransitionInfo(navigationTransitionInfo.value));
 const pageTransitionMode = ref('New');
@@ -376,6 +377,7 @@ const restorePendingRouteTransition = (pending = pendingRouteTransition) => {
   pendingRouteTransition = null;
 };
 const desktopHost = getGalleryDesktopHost();
+const captionPolicy = galleryCaptionPolicy(desktopHost);
 const isHostedInUwpWebView = ref(
   typeof window !== 'undefined' && Boolean(window.__WINUI_ON_WEB_UWP_APP__)
 );
@@ -438,43 +440,15 @@ const releaseNavigation = (navigated = true) => {
 };
 
 let desktopStartupSent = false;
-let startupGeneration = 0;
 const desktopStartup = window.galleryDesktopStartup;
-const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
-const visibleOnFirstFrame = element => {
-  const box = element.getBoundingClientRect();
-  return box.width > 0 && box.height > 0 && box.right > 0 && box.bottom > 0
-    && box.left < innerWidth && box.top < innerHeight && getComputedStyle(element).visibility === 'visible';
-};
-const startupImages = () => [...document.querySelectorAll('.page-view.active .win-image-host[data-image-same-origin="true"]')]
-  .filter(visibleOnFirstFrame);
-const hasPendingStartupImages = images => images.some(el => el.getAttribute('data-image-load-state') === 'pending');
 async function presentFirstCompleteFrame(path) {
-  const generation = ++startupGeneration;
-  const current = () => !desktopStartupSent && generation === startupGeneration && path === route.fullPath;
-  // Suspense only guarantees the component is mounted. The first frame still
-  // needs its packaged artwork, fonts and decoded image surfaces.
+  // Like Linux Security Center, the native host waits for its first paint.
+  // Wait only for Vue to commit the first route; neither rAF nor optional
+  // images/fonts are prerequisites for an interactive window.
   await nextTick();
-  await nextPaint();
-  while (current()) {
-    await (document.fonts?.ready ?? Promise.resolve());
-    if (!current()) return;
-    const images = startupImages();
-    if (hasPendingStartupImages(images)) {
-      await new Promise(resolve => setTimeout(resolve, 32));
-      continue;
-    }
-    const surfaces = images.flatMap(host => [...host.querySelectorAll('img.win-image-surface')]);
-    await Promise.allSettled(surfaces.map(surface => surface.decode()));
-    await nextPaint();
-    await nextPaint();
-    if (!current()) return;
-    if (document.fonts?.status !== 'loading' && !hasPendingStartupImages(startupImages())) {
-      desktopStartupSent = true;
-      desktopStartup.Ready();
-      return;
-    }
-  }
+  if (desktopStartupSent || path !== route.fullPath) return;
+  desktopStartupSent = true;
+  desktopStartup.Ready();
 }
 const onRoutePageReady = (path) => {
   if (desktopStartup && !desktopStartupSent && path === route.fullPath) void presentFirstCompleteFrame(path);
@@ -1107,7 +1081,7 @@ watch([galleryWindowBackdrop, themeSetting], ([connection, mode]) => {
 }, { immediate: true });
 watch([galleryWindowBackdrop, materialSetting], ([connection, material]) => {
   if (!connection) return;
-  const backdrop = material === 'acrylic-thin' ? 'AcrylicThin' : material === 'acrylic' ? 'Acrylic' : 'Mica';
+  const backdrop = galleryWindowMaterial(material);
   void connection.SetMaterial(backdrop).catch(error => console.error(error));
 }, { immediate: true });
 persistSetting('winui-nav-position', navPosition);

@@ -1,3 +1,4 @@
+import { isGalleryExampleAvailable } from '../utils/galleryMaterials';
 // 对应官方 MainWindow.xaml.cs 的 Frame 导航（Navigate/GoBack），Web 版用 vue-router 实现。
 import { createRouter, createWebHashHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
@@ -149,12 +150,12 @@ const pageLoaders = {
   colors: () => import('./pages/ColorPage.vue')
 };
 
-export const pageTags = new Set(Object.keys(pageLoaders));
+export const pageTags = new Set(Object.keys(pageLoaders).filter(isGalleryExampleAvailable));
 
 const galleryRoutes: RouteRecordRaw[] = [
   { path: '/', redirect: '/home' },
   { path: '/design', redirect: '/colors' },
-  ...Object.entries(pageLoaders).map(([name, component]) => ({
+  ...Object.entries(pageLoaders).filter(([name]) => isGalleryExampleAvailable(name)).map(([name, component]) => ({
     path: `/${name}`,
     name,
     component

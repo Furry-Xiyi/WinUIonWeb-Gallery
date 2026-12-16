@@ -1,4 +1,5 @@
 export default {
+  'sample.systembackdrops.description-linux': 'Gallery on Linux offers Mica and Mica Alt as window backdrops.',
   'sample.systembackdrops.types-header': 'Backdrop types',
   'sample.systembackdrops.mica-header': 'MicaController',
   'sample.systembackdrops.acrylic-header': 'DesktopAcrylicController',

@@ -29,11 +29,11 @@
               <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                   <SolidColorBrush x:Key="myBrush" Color="{StaticResource SystemBaseHighColor}" />
-                  <AcrylicBrush x:Key="NavigationViewExpandedPaneBackground" FallbackColor="#F2F2F2" TintColor="White" TintOpacity="0.8" />
+                  <AcrylicBrush v-if="galleryAcrylicEnabled" x:Key="NavigationViewExpandedPaneBackground" FallbackColor="#F2F2F2" TintColor="White" TintOpacity="0.8" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                   <SolidColorBrush x:Key="myBrush" Color="{StaticResource SystemBaseHighColor}" />
-                  <AcrylicBrush x:Key="NavigationViewExpandedPaneBackground" FallbackColor="#1F1F1F" TintColor="#1F1F1F" TintOpacity="0.8" />
+                  <AcrylicBrush v-if="galleryAcrylicEnabled" x:Key="NavigationViewExpandedPaneBackground" FallbackColor="#1F1F1F" TintColor="#1F1F1F" TintOpacity="0.8" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                   <SolidColorBrush x:Key="myBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
@@ -363,6 +363,7 @@ import { TextBlock } from 'winuionweb'
 import { TextBox } from 'winuionweb'
 import { ToggleButton } from 'winuionweb'
 import { DataTemplate } from 'winuionweb/runtime'
+import { galleryAcrylicEnabled } from '../../utils/galleryMaterials'
 import { AcrylicBrush } from 'winuionweb/runtime'
 import { ResourceDictionary, SolidColorBrush } from 'winuionweb/runtime'
 import { normalizeXamlNodes, resolveXamlValue, xamlNameScopeKey } from 'winuionweb/runtime'

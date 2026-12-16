@@ -1,4 +1,5 @@
 export default {
+  'sample.systembackdropelement.description-linux': 'SystemBackdropElement 可将 Mica 或 Mica Alt 应用到界面的指定区域。',
   'text.system-backdrop-element': '系统背景元素',
   'sample.systembackdropelement.description': 'SystemBackdropElement 将云母和亚克力等系统背景材质应用于 UI 树中的指定区域，使这些材质不局限于窗口背景，支持更灵活、更具沉浸感的设计。',
   'catalog.item.systembackdropelement.title': '系统背景元素',
@@ -11,6 +12,7 @@ export default {
   'sample.systembackdropelement.mica': '云母',
   'sample.systembackdropelement.mica-alt': '替代云母',
   'sample.systembackdropelement.state': '背景：{backdrop}；圆角半径：{radius}',
+  'sample.systembackdropelement.wallpaper': 'WinUI on Web 正在合成桌面壁纸。',
   'sample.systembackdropelement.native': '宿主正在渲染系统背景。',
   'sample.systembackdropelement.native-window-clip': '这是应用内材质预览，不会替换窗口原有背景。',
   'sample.systembackdropelement.fallback': '宿主不支持此系统背景，当前显示其回退颜色。'

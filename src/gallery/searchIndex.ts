@@ -1,3 +1,4 @@
+import { isGalleryExampleAvailable } from '../utils/galleryMaterials';
 import { getGalleryDesktopHost } from '../utils/desktopHost';
 // 官方对应：WinUIGallery/Helpers/ControlInfoDataSource.cs + SampleSupport/Data/ControlInfoData.json（控件数据源）。
 // Web 版用静态索引实现搜索。
@@ -78,7 +79,7 @@ const searchTags: Record<string, readonly string[]> = {
   storagepickers: ['file picker', 'folder picker', 'open file', 'save file', '文件选择', '文件夹', '文件选取器']
 };
 
-export const searchIndex: SearchItem[] = TAGS.map((tag) => ({
+export const searchIndex: SearchItem[] = TAGS.filter(isGalleryExampleAvailable).map((tag) => ({
   tag,
   en: resolveLabel(enLabels, tag),
   zh: resolveLabel(zhLabels, tag)

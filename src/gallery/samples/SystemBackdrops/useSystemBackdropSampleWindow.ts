@@ -2,11 +2,27 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, shallowReactive } f
 import appIconUrl from '../../../assets/AppIcon.ico'
 import { useI18n } from 'winuionweb/runtime'
 import { xamlNameScopeKey, xamlScopeKey } from 'winuionweb/runtime'
+import { DesktopAcrylicBackdrop, DesktopAcrylicController, MicaBackdrop, MicaController } from 'winuionweb/windowing'
 import { type SystemBackdropConfig } from 'winuionweb/runtime'
 import { systemBackdropFallbackColor, type SystemBackdropWindowHandle, type SystemBackdropState } from 'winuionweb/runtime'
+import { galleryAcrylicEnabled } from '../../../utils/galleryMaterials'
 import type { SampleBackdropType } from './mountSystemBackdropsWindow'
 
-export const useSystemBackdropSampleWindow = (props: { handle: SystemBackdropWindowHandle; allowedBackdrops: SampleBackdropType[] }) => {
+export function createSampleBackdrop(value: SampleBackdropType, builtIn: boolean) {
+  if (value === 'None') return null
+  if (value === 'Mica' || value === 'MicaAlt') {
+    const mica = builtIn ? new MicaBackdrop() : new MicaController()
+    mica.Kind = value === 'Mica' ? 'Base' : 'BaseAlt'
+    return mica
+  }
+  if (!galleryAcrylicEnabled) return createSampleBackdrop('Mica', builtIn)
+  if (builtIn && value === 'Acrylic') return new DesktopAcrylicBackdrop()
+  const acrylic = new DesktopAcrylicController()
+  acrylic.Kind = value === 'AcrylicThin' ? 'Thin' : 'Base'
+  return acrylic
+}
+
+export const useSystemBackdropSampleWindow = (props: { handle: SystemBackdropWindowHandle; allowedBackdrops: SampleBackdropType[] }, builtIn = false) => {
   const { t } = useI18n()
   const Labels = computed(() => ({
     windowTitle: t('sample.systembackdrops.window-title'), currentBackdrop: t('sample.systembackdrops.current-backdrop'), windowTheme: t('sample.systembackdrops.window-theme'),
@@ -27,7 +43,7 @@ export const useSystemBackdropSampleWindow = (props: { handle: SystemBackdropWin
     if (state.value.Status === 'Fallback') {
       const key = state.value.Reason === 'Inactive' ? 'sample.systembackdrops.inactive'
         : state.value.Reason === 'TransparencyDisabled' ? 'sample.systembackdrops.transparency-disabled'
-          : state.value.Reason === 'MaterialUnsupported' ? 'sample.systembackdrops.effect-unavailable'
+          : (state.value.Reason === 'MaterialUnsupported' || state.value.Reason === 'NativeBackdropUnavailable' && state.value.RequestedBackdrop?.Type === 'DesktopAcrylic') ? 'sample.systembackdrops.effect-unavailable'
             : state.value.Reason === 'EnergySaver' ? 'sample.systembackdrops.energy-saver'
               : state.value.Reason === 'HostError' ? 'sample.systembackdrops.operation-failed'
                 : 'sample.systembackdrops.native-unavailable'
@@ -45,22 +61,15 @@ export const useSystemBackdropSampleWindow = (props: { handle: SystemBackdropWin
     if (state.value.Status !== 'Active' || !state.value.AppliedBackdrop) return systemBackdropFallbackColor(state.value.Theme, state.value.RequestedBackdrop)
     return 'Transparent'
   })
-  const configurationFor = (value: string): SystemBackdropConfig | null => {
-    if (value === 'Mica') return { Type: 'Mica', Kind: 'Base' }
-    if (value === 'MicaAlt') return { Type: 'Mica', Kind: 'BaseAlt' }
-    if (value === 'Acrylic') return { Type: 'DesktopAcrylic', Kind: 'Base' }
-    if (value === 'AcrylicThin') return { Type: 'DesktopAcrylic', Kind: 'Thin' }
-    return null
-  }
   let backdropOperation = 0
   const BackdropComboBox_SelectionChanged = async (sender: { SelectedIndex?: number }, event: { AddedItems?: Array<{ Value?: string }> }) => {
     const selected = event.AddedItems?.[0]?.Value ?? props.allowedBackdrops[sender.SelectedIndex ?? selectedBackdropIndex.value]
-    if (!selected) return
+    if (!selected || !props.allowedBackdrops.includes(selected as SampleBackdropType)) return
     selectedBackdropIndex.value = Math.max(0, props.allowedBackdrops.indexOf(selected as SampleBackdropType))
     const operation = ++backdropOperation
     operationError.value = false
     try {
-      const next = await props.handle.SetSystemBackdrop(configurationFor(selected))
+      const next = await props.handle.SetSystemBackdrop(createSampleBackdrop(selected as SampleBackdropType, builtIn))
       if (operation !== backdropOperation) return
       state.value = next
     } catch { if (operation === backdropOperation) operationError.value = true }

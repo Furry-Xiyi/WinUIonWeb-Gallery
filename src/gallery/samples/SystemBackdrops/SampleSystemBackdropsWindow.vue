@@ -4,11 +4,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <TitleBar x:Name="titleBar" PreferredHeightOption="Standard" :IsCaptionButtonsVisible="useElectronCaption || !desktopHost" :CaptionButtonsFramework="useElectronCaption ? 'Electron' : 'Tauri'" Title="{x:Bind Labels.windowTitle, Mode=OneWay}" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False">
-      <TitleBar.IconSource>
-        <BitmapIconSource UriSource="{x:Bind AppIconUri, Mode=OneWay}" ShowAsMonochrome="False" />
-      </TitleBar.IconSource>
-    </TitleBar>
+    <GallerySampleTitleBar Grid.Row="0" :title="Labels.windowTitle" />
     <StackPanel
       Grid.Row="1"
       HorizontalAlignment="Center"
@@ -38,18 +34,13 @@
 </template>
 
 <script setup lang="ts">
-import { getGalleryDesktopHost, hasGalleryWindowControls } from '../../../utils/desktopHost'
-const desktopHost = getGalleryDesktopHost()
-const useElectronCaption = hasGalleryWindowControls()
-
+import GallerySampleTitleBar from '../../components/GallerySampleTitleBar.vue'
 import { ComboBox } from 'winuionweb'
 import { ComboBoxItem } from 'winuionweb/runtime'
 import { Grid } from 'winuionweb'
 import { RowDefinition } from 'winuionweb'
 import { StackPanel } from 'winuionweb'
 import { TextBlock } from 'winuionweb'
-import { TitleBar } from 'winuionweb'
-import { BitmapIconSource } from 'winuionweb/runtime'
 import { type SystemBackdropWindowHandle } from 'winuionweb/runtime'
 import type { SampleBackdropType } from './mountSystemBackdropsWindow'
 import { useSystemBackdropSampleWindow } from './useSystemBackdropSampleWindow'

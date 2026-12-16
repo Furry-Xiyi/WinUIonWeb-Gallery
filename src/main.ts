@@ -33,6 +33,7 @@ import { configureTitleBarWindowHost, xamlThemeKey } from 'winuionweb/runtime'
 import { createMultipleWindowManager, multipleWindowManagerKey } from 'winuionweb/api'
 import { connectApplicationWindowBackdrop, applicationWindowBackdropKey, type ApplicationWindowBackdropConnection } from 'winuionweb/api'
 
+import { galleryWindowMaterial } from './utils/galleryMaterials'
 import { createGalleryBackdropAdapter } from './utils/windowsBackdrop'
 import { inkHapticsHostKey, type InkHapticsHost } from 'winuionweb/windowing'
 
@@ -181,7 +182,7 @@ const app = windowSampleRecoveryFailure
       systemBackdropSampleSession.Kind === 'TitleBarDragRegions' ? import('./gallery/samples/TitleBar/TitleBarDragRegionsWindow.vue')
         : systemBackdropSampleSession.Kind === 'TitleBarEndToEnd' ? import('./gallery/samples/TitleBar/TitleBarWindow.vue')
           : systemBackdropSampleSession.Kind === 'CreateMultipleWindows' ? import('./gallery/samples/MultipleWindows/MultipleWindowsSampleWindow.vue')
-            : systemBackdropSampleSession.allowedBackdrops.length === 4 ? import('./gallery/samples/SystemBackdrops/SampleBuiltInSystemBackdropsWindow.vue')
+            : systemBackdropSampleSession.builtIn ? import('./gallery/samples/SystemBackdrops/SampleBuiltInSystemBackdropsWindow.vue')
               : import('./gallery/samples/SystemBackdrops/SampleSystemBackdropsWindow.vue')
     )).default, { handle: systemBackdropSampleSession.handle, allowedBackdrops: systemBackdropSampleSession.allowedBackdrops })
     : tabViewPwaSession
@@ -260,18 +261,24 @@ if (systemBackdropSampleSession) {
     systemBackdropSampleSession.Detach?.()
   }
   window.addEventListener('pagehide', detachSampleWindow)
-  void systemBackdropSampleSession.handle.SetContentElement(host).then(async () => {
-    const hasCustomTitleBar = true
-    await configureTitleBarWindowHost(systemBackdropSampleSession.handle.TitleBarHost, {
-      ExtendsContentIntoTitleBar: hasCustomTitleBar,
-      PreferredHeightOption: systemBackdropSampleSession.Kind === 'TitleBarDragRegions' || systemBackdropSampleSession.Kind === 'TitleBarEndToEnd' ? 'Tall' : 'Standard',
-    }, sampleMountAbort.signal)
-    if (sampleMountAbort.signal.aborted || systemBackdropSampleSession.handle.State.Status === 'Closed') return
-    releaseTitleBarFrame = connectWindowTitleBarFrame(host, systemBackdropSampleSession.handle.TitleBarHost, hasCustomTitleBar)
+  const mountSample = () => {
+    if (sampleMounted) return
     app.mount(host)
     sampleMounted = true
     releasePwaChrome = observePwaWindowChrome(window, host)
     systemBackdropSampleSession.Ready()
+  }
+  if (systemBackdropSampleSession.Kind === 'SystemBackdrops') mountSample()
+  void systemBackdropSampleSession.handle.SetContentElement(host).then(async () => {
+    const hasCustomTitleBar = true
+    await configureTitleBarWindowHost(systemBackdropSampleSession.handle.TitleBarHost, {
+      ExtendsContentIntoTitleBar: hasCustomTitleBar,
+      PreferredHeightOption: 'Tall',
+    }, sampleMountAbort.signal)
+    if (sampleMountAbort.signal.aborted || systemBackdropSampleSession.handle.State.Status === 'Closed') return
+    releaseTitleBarFrame = connectWindowTitleBarFrame(host, systemBackdropSampleSession.handle.TitleBarHost, hasCustomTitleBar)
+    mountSample()
+
   }).catch(error => {
     if (sampleMountAbort.signal.aborted) return
     console.error(error)
@@ -316,7 +323,10 @@ if (systemBackdropSampleSession) {
   const storedTheme = localStorage.getItem('winui-theme-setting')
   const theme = storedTheme === 'dark' ? 'Dark' : storedTheme === 'light' ? 'Light' : 'Default'
   const storedMaterial = localStorage.getItem('winui-material-setting')
-  const material = storedMaterial === 'acrylic-thin' ? 'AcrylicThin' : storedMaterial === 'acrylic' ? 'Acrylic' : 'Mica'
+  const material = galleryWindowMaterial(storedMaterial)
+  // The first page is independently usable even when system procedures are slow.
+  app.mount(galleryHost)
+  galleryMounted = true
   void connectApplicationWindowBackdrop(galleryHost, { theme, material, signal: connectionAbort.signal, adapter: createGalleryBackdropAdapter() }).catch(error => {
     if (!connectionAbort.signal.aborted) console.error(error)
     return null
@@ -327,8 +337,10 @@ if (systemBackdropSampleSession) {
     if (connectionAbort.signal.aborted) { void connection?.Dispose(); return }
     galleryWindowBackdrop.value = connection
     releaseTitleBarHost = connectWindowTitleBarFrame(galleryHost, connection?.Handle.TitleBarHost, false)
-    app.mount(galleryHost)
-    galleryMounted = true
+  }).finally(() => {
+    if (connectionAbort.signal.aborted) return
+    const startup = (window as Window & { galleryDesktopStartup?: { MaterialsReady?(): void } }).galleryDesktopStartup
+    startup?.MaterialsReady?.()
   })
   const disposeGalleryWindow = (event: PageTransitionEvent) => {
     if (event.persisted) return

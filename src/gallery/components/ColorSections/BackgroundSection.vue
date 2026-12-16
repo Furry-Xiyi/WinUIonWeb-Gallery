@@ -24,7 +24,7 @@
       <ColorTile Background="{ThemeResource SmokeFillColorDefaultBrush}" ColorBrushName="SmokeFillColorDefaultBrush" :ColorExplanation="tr('Dims the background behind dialogs')" :ColorName="tr('Smoke / Default')" ShowSeparator="False" />
     </Grid>
     <ColorPageExample :Title="tr('Layer')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Used on background colors of any material to create layering.')">
-      <Grid Width="120" Height="40" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
+      <Grid Width="120" Height="40" :Background="galleryAcrylicEnabled ? '{ThemeResource AcrylicBackgroundFillColorBaseBrush}' : '{ThemeResource SolidBackgroundFillColorBaseBrush}'" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
         <Grid Width="90" HorizontalAlignment="Right" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0" />
       </Grid>
     </ColorPageExample>
@@ -36,22 +36,24 @@
       <ColorTile Background="{ThemeResource LayerFillColorDefaultBrush}" ColorBrushName="LayerFillColorDefaultBrush" :ColorExplanation="tr('Content layer color')" :ColorName="tr('Layer / Default')" />
       <ColorTile Grid.Column="1" Background="{ThemeResource LayerFillColorAltBrush}" ColorBrushName="LayerFillColorAltBrush" :ColorExplanation="tr('Alternate content layer color')" :ColorName="tr('Layer / Alt')" ShowSeparator="False" />
     </Grid>
-    <ColorPageExample :Title="tr('Layer on Acrylic')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Used on background colors of any material to create layering.')">
-      <Grid Width="120" Height="40" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
-        <SystemBackdropElement CornerRadius="8">
-          <SystemBackdropElement.SystemBackdrop>
-            <DesktopAcrylicBackdrop />
-          </SystemBackdropElement.SystemBackdrop>
-        </SystemBackdropElement>
-        <Grid Width="90" HorizontalAlignment="Right" Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0" />
+    <template v-if="galleryAcrylicEnabled">
+      <ColorPageExample :Title="tr('Layer on Acrylic')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Used on background colors of any material to create layering.')">
+        <Grid Width="120" Height="40" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
+          <SystemBackdropElement CornerRadius="8">
+            <SystemBackdropElement.SystemBackdrop>
+              <DesktopAcrylicBackdrop />
+            </SystemBackdropElement.SystemBackdrop>
+          </SystemBackdropElement>
+          <Grid Width="90" HorizontalAlignment="Right" Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0" />
+        </Grid>
+      </ColorPageExample>
+      <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ColorTile Backdrop="Acrylic" Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}" ColorBrushName="LayerOnAcrylicFillColorDefaultBrush" :ColorExplanation="tr('Content layer color on acrylic surfaces')" :ColorName="tr('Layer On Acrylic / Default')" ShowSeparator="False" />
       </Grid>
-    </ColorPageExample>
-    <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <ColorTile Backdrop="Acrylic" Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}" ColorBrushName="LayerOnAcrylicFillColorDefaultBrush" :ColorExplanation="tr('Content layer color on acrylic surfaces')" :ColorName="tr('Layer On Acrylic / Default')" ShowSeparator="False" />
-    </Grid>
+    </template>
     <ColorPageExample :Title="tr('Layer on Mica Base Alt')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Used for fills on Tab control.')">
       <Grid>
         <SystemBackdropElement CornerRadius="8">
@@ -128,32 +130,37 @@
         </template>
       </ColorTile>
     </Grid>
-    <ColorPageExample :Title="tr('Acrylic Background')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Acrylic background colors to place layers, cards, or controls on.')">
-      <Grid Width="120" Height="40" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}" />
-    </ColorPageExample>
-    <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <ColorTile Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" ColorBrushName="AcrylicBackgroundFillColorBaseBrush" :ColorExplanation="tr('Used for the bottom most layer of an acrylic surface only when the surface will use layers')" :ColorName="tr('Acrylic Background / Base')" ShowSeparator="True" />
-      <ColorTile Grid.Column="1" Background="{ThemeResource AcrylicBackgroundFillColorDefaultBrush}" ColorBrushName="AcrylicBackgroundFillColorDefaultBrush" :ColorExplanation="tr('Default acrylic recipe used for control flyouts and surfaces that live with in the context of an app')" :ColorName="tr('Acrylic Background / Default')" ShowSeparator="False" />
-    </Grid>
-    <ColorPageExample :Title="tr('Accent Acrylic Background')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Acrylic background colors to place layers, cards, or controls on.')">
-      <Grid Width="120" Height="40" Background="{ThemeResource AccentAcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}" />
-    </ColorPageExample>
-    <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <ColorTile Background="{ThemeResource AccentAcrylicBackgroundFillColorBaseBrush}" ColorBrushName="AccentAcrylicBackgroundFillColorBaseBrush" :ColorExplanation="tr('Used for the bottom most layer of an acrylic surface only when the surface will use layers')" :ColorName="tr('Accent Acrylic Background / Base')" ShowSeparator="True" />
-      <ColorTile Grid.Column="1" Background="{ThemeResource AccentAcrylicBackgroundFillColorDefaultBrush}" ColorBrushName="AccentAcrylicBackgroundFillColorDefaultBrush" :ColorExplanation="tr('Default acrylic recipe used for control flyouts and surfaces that live with in the context of an app')" :ColorName="tr('Accent Acrylic Background / Default')" ShowSeparator="False" />
-    </Grid>
+    <template v-if="galleryAcrylicEnabled">
+      <ColorPageExample :Title="tr('Acrylic Background')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Acrylic background colors to place layers, cards, or controls on.')">
+        <Grid Width="120" Height="40" Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}" />
+      </ColorPageExample>
+      <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ColorTile Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}" ColorBrushName="AcrylicBackgroundFillColorBaseBrush" :ColorExplanation="tr('Used for the bottom most layer of an acrylic surface only when the surface will use layers')" :ColorName="tr('Acrylic Background / Base')" ShowSeparator="True" />
+        <ColorTile Grid.Column="1" Background="{ThemeResource AcrylicBackgroundFillColorDefaultBrush}" ColorBrushName="AcrylicBackgroundFillColorDefaultBrush" :ColorExplanation="tr('Default acrylic recipe used for control flyouts and surfaces that live with in the context of an app')" :ColorName="tr('Acrylic Background / Default')" ShowSeparator="False" />
+      </Grid>
+    </template>
+    <template v-if="galleryAcrylicEnabled">
+      <ColorPageExample :Title="tr('Accent Acrylic Background')" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" :Description="tr('Acrylic background colors to place layers, cards, or controls on.')">
+        <Grid Width="120" Height="40" Background="{ThemeResource AccentAcrylicBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}" />
+      </ColorPageExample>
+      <Grid class="gallery-color-cards" Background="{ThemeResource GalleryBackgroundBrush}" BorderBrush="{ThemeResource GalleryBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ColorTile Background="{ThemeResource AccentAcrylicBackgroundFillColorBaseBrush}" ColorBrushName="AccentAcrylicBackgroundFillColorBaseBrush" :ColorExplanation="tr('Used for the bottom most layer of an acrylic surface only when the surface will use layers')" :ColorName="tr('Accent Acrylic Background / Base')" ShowSeparator="True" />
+        <ColorTile Grid.Column="1" Background="{ThemeResource AccentAcrylicBackgroundFillColorDefaultBrush}" ColorBrushName="AccentAcrylicBackgroundFillColorDefaultBrush" :ColorExplanation="tr('Default acrylic recipe used for control flyouts and surfaces that live with in the context of an app')" :ColorName="tr('Accent Acrylic Background / Default')" ShowSeparator="False" />
+      </Grid>
+    </template>
   </StackPanel>
 </template>
 
 <script setup lang="ts">
+import { galleryAcrylicEnabled } from '../../../utils/galleryMaterials';
 import { Border } from 'winuionweb';
 import ColorPageExample from './ColorPageExample.vue';
 import ColorTile from './ColorTile.vue';

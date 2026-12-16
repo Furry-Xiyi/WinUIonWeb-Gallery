@@ -17,3 +17,20 @@ export function hasGalleryWindowControls(): boolean {
     electronAPI?: { windowControls?: { ToggleMaximize?: unknown } }
   }).electronAPI?.windowControls?.ToggleMaximize === 'function'
 }
+
+export type GalleryCaptionHost = Pick<GalleryDesktopHost, 'Platform' | 'SetTitleBarTheme'>
+
+/** A sample gets just its own caption theme bridge, not application IPC. */
+export function getGalleryCaptionHost(): GalleryCaptionHost | undefined {
+  if (typeof window === 'undefined') return undefined
+  return getGalleryDesktopHost() ?? (window as Window & { winUIOnWebGalleryCaption?: GalleryCaptionHost }).winUIOnWebGalleryCaption
+}
+
+export const galleryTitleBarHeight = 'Tall' as const
+
+export function galleryCaptionPolicy(host = getGalleryCaptionHost()) {
+  return {
+    visible: !host || host.Platform === 'win32',
+    framework: host?.Platform === 'win32' ? 'Electron' as const : 'Tauri' as const,
+  }
+}

@@ -22,37 +22,12 @@ jobs:
         with:
           path: WinUIonWebGallery
           persist-credentials: false
-      - name: Check out the controls project
-        uses: actions/checkout@v4
-        with:
-          repository: Furry-Xiyi/WinUIonWeb
-          ref: 09beeedb1d8bb63418f3e4c23ca4c4e0605256bd
-          token: ${{ secrets.WINUI_ON_WEB_LIBRARY_TOKEN || github.token }}
-          path: WinUIonWeb
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install and pack the controls
-        run: |
-          npm --prefix WinUIonWeb ci
-          npm --prefix WinUIonWebGallery run pack:controls
-      - name: Install Gallery from the controls tarball
+      - name: Install Gallery dependencies
         working-directory: WinUIonWebGallery
-        run: |
-          node --input-type=module <<'JS'
-          import { createHash } from 'node:crypto'
-          import { readFileSync, writeFileSync } from 'node:fs'
-          const lockPath = 'package-lock.json'
-          const archive = '../WinUIonWeb/artifacts/winuionweb.tgz'
-          const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
-          const entry = lock.packages['node_modules/winuionweb']
-          if (entry.resolved !== 'file:' + archive) throw new Error('Unexpected controls package source')
-          // The package is rebuilt from the pinned source on this runner.
-          entry.integrity = 'sha512-' + createHash('sha512').update(readFileSync(archive)).digest('base64')
-          writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n')
-          JS
-          npm ci
+        run: npm ci
       - name: Build Gallery
         working-directory: WinUIonWebGallery
         env:

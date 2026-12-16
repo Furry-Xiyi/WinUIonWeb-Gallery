@@ -11,21 +11,21 @@
           </StackPanel>
         </StackPanel>
         <StackPanel class="gallery-page-content">
-          <ControlExample SampleDefinition="SystemBackdrops\SystemBackdropsBackdropTypes.txt" HeaderText="{x:Bind Labels.typesHeader, Mode=OneWay}" Theme="{x:Bind pageTheme, Mode=OneWay}">
+          <ControlExample :SampleDefinition="galleryAcrylicEnabled ? 'SystemBackdrops\\SystemBackdropsBackdropTypes.txt' : ''" :Xaml="MicaOnlyXaml" :CSharp="MicaOnlyCSharp" HeaderText="{x:Bind Labels.typesHeader, Mode=OneWay}" Theme="{x:Bind pageTheme, Mode=OneWay}">
             <ControlExample.Example>
               <StackPanel class="system-backdrop-example">
                 <TextBlock TextWrapping="WrapWholeWords">
                   <Run Text="{x:Bind Labels.typesIntro, Mode=OneWay}" /><LineBreak />
                   <Run FontWeight="Bold" Text="{x:Bind Labels.micaName, Mode=OneWay}" /><Run Text="{x:Bind Labels.micaDescription, Mode=OneWay}" /><LineBreak />
                   <Run FontWeight="Bold" Text="{x:Bind Labels.micaAltName, Mode=OneWay}" /><Run Text="{x:Bind Labels.micaAltDescription, Mode=OneWay}" /><LineBreak />
-                  <Run FontWeight="Bold" Text="{x:Bind Labels.acrylicName, Mode=OneWay}" /><Run Text="{x:Bind Labels.acrylicDescription, Mode=OneWay}" /><LineBreak />
-                  <Run FontWeight="Bold" Text="{x:Bind Labels.acrylicThinName, Mode=OneWay}" /><Run Text="{x:Bind Labels.acrylicThinDescription, Mode=OneWay}" /><LineBreak /><LineBreak />
-                  <Run FontWeight="Bold" Text="{x:Bind Labels.comparisonTitle, Mode=OneWay}" /><Run Text="{x:Bind Labels.comparisonDescription, Mode=OneWay}" /><LineBreak /><LineBreak />
-                  <Run Text="{x:Bind Labels.apiIntro, Mode=OneWay}" /><LineBreak />
+                  <Run v-if="galleryAcrylicEnabled" FontWeight="Bold" Text="{x:Bind Labels.acrylicName, Mode=OneWay}" /><Run v-if="galleryAcrylicEnabled" Text="{x:Bind Labels.acrylicDescription, Mode=OneWay}" /><LineBreak v-if="galleryAcrylicEnabled" />
+                  <Run v-if="galleryAcrylicEnabled" FontWeight="Bold" Text="{x:Bind Labels.acrylicThinName, Mode=OneWay}" /><Run v-if="galleryAcrylicEnabled" Text="{x:Bind Labels.acrylicThinDescription, Mode=OneWay}" /><LineBreak v-if="galleryAcrylicEnabled" /><LineBreak v-if="galleryAcrylicEnabled" />
+                  <Run v-if="galleryAcrylicEnabled" FontWeight="Bold" Text="{x:Bind Labels.comparisonTitle, Mode=OneWay}" /><Run v-if="galleryAcrylicEnabled" Text="{x:Bind Labels.comparisonDescription, Mode=OneWay}" /><LineBreak v-if="galleryAcrylicEnabled" /><LineBreak v-if="galleryAcrylicEnabled" />
+                  <Run v-if="galleryAcrylicEnabled" Text="{x:Bind Labels.apiIntro, Mode=OneWay}" /><LineBreak v-if="galleryAcrylicEnabled" />
                   <Run FontWeight="Bold" Text="{x:Bind Labels.apiSystemName, Mode=OneWay}" /><Run Text="{x:Bind Labels.apiSystemDescription, Mode=OneWay}" /><LineBreak />
                   <Run FontWeight="Bold" Text="{x:Bind Labels.apiMicaName, Mode=OneWay}" /><Run Text="{x:Bind Labels.apiMicaDescription, Mode=OneWay}" /><LineBreak />
-                  <Run FontWeight="Bold" Text="{x:Bind Labels.apiAcrylicName, Mode=OneWay}" /><Run Text="{x:Bind Labels.apiAcrylicDescription, Mode=OneWay}" /><LineBreak /><LineBreak />
-                  <Run Text="{x:Bind Labels.requirements, Mode=OneWay}" />
+                  <Run v-if="galleryAcrylicEnabled" FontWeight="Bold" Text="{x:Bind Labels.apiAcrylicName, Mode=OneWay}" /><Run v-if="galleryAcrylicEnabled" Text="{x:Bind Labels.apiAcrylicDescription, Mode=OneWay}" /><LineBreak v-if="galleryAcrylicEnabled" /><LineBreak v-if="galleryAcrylicEnabled" />
+                  <Run v-if="galleryAcrylicEnabled" Text="{x:Bind Labels.requirements, Mode=OneWay}" />
                 </TextBlock>
                 <Button Margin="0,10,0,0" HorizontalAlignment="Left" Click="createBuiltInWindow_Click" Content="{x:Bind Labels.showWindow, Mode=OneWay}" />
               </StackPanel>
@@ -46,7 +46,7 @@
             </ControlExample.Example>
             <ControlExample.Output><TextBlock Text="{x:Bind MicaOutput, Mode=OneWay}" TextWrapping="WrapWholeWords" /></ControlExample.Output>
           </ControlExample>
-          <ControlExample SampleDefinition="SystemBackdrops\SystemBackdropsDesktopacryliccontroller.txt" HeaderText="{x:Bind Labels.acrylicHeader, Mode=OneWay}" Theme="{x:Bind pageTheme, Mode=OneWay}">
+          <ControlExample v-if="galleryAcrylicEnabled" SampleDefinition="SystemBackdrops\SystemBackdropsDesktopacryliccontroller.txt" HeaderText="{x:Bind Labels.acrylicHeader, Mode=OneWay}" Theme="{x:Bind pageTheme, Mode=OneWay}">
             <ControlExample.Example>
               <StackPanel class="system-backdrop-example">
                 <TextBlock TextWrapping="WrapWholeWords">
@@ -68,6 +68,8 @@
 </template>
 
 <script setup lang="ts">
+import { galleryAcrylicEnabled } from '../../utils/galleryMaterials'
+import backdropTypesSource from '../samples/SystemBackdrops/SystemBackdropsBackdropTypes.txt?raw'
 import { computed, inject, onBeforeUnmount, provide, ref, shallowReactive } from 'vue'
 import { Button } from 'winuionweb'
 import ControlExample from '../../components/ControlExample.vue'
@@ -83,6 +85,7 @@ import { createSystemBackdropWindow, type SystemBackdropWindowHandle, type Syste
 import { xamlNameScopeKey, xamlScopeKey } from 'winuionweb/runtime'
 import { createGalleryBackdropAdapter } from '../../utils/windowsBackdrop'
 import { createPageState } from '../../utils/pageState'
+import { createSampleBackdrop } from '../samples/SystemBackdrops/useSystemBackdropSampleWindow'
 import { mountSystemBackdropsWindow, type SampleBackdropType } from '../samples/SystemBackdrops/mountSystemBackdropsWindow'
 
 const currentPage = inject<{ value: string }>('currentPage')
@@ -90,7 +93,7 @@ const { isFavoriteState, pageTheme, toggleTheme, toggleFavorite } = createPageSt
 const i18n = useI18n()
 const { t } = i18n
 const Labels = computed(() => ({
-  title: t('catalog.item.systembackdrops.title'), description: t('catalog.item.systembackdrops.subtitle'), toggleTheme: t('gallery.page-header.toggle-theme'),
+  title: t('catalog.item.systembackdrops.title'), description: t(galleryAcrylicEnabled ? 'catalog.item.systembackdrops.subtitle' : 'sample.systembackdrops.description-linux'), toggleTheme: t('gallery.page-header.toggle-theme'),
   typesHeader: t('sample.systembackdrops.types-header'), micaHeader: t('sample.systembackdrops.mica-header'), acrylicHeader: t('sample.systembackdrops.acrylic-header'), showWindow: t('sample.systembackdrops.show-window'),
   typesIntro: t('sample.systembackdrops.types-intro'), micaName: t('sample.systembackdrops.mica-name'), micaDescription: t('sample.systembackdrops.mica-description'), micaAltName: t('sample.systembackdrops.mica-alt-name'), micaAltDescription: t('sample.systembackdrops.mica-alt-description'),
   acrylicName: t('sample.systembackdrops.acrylic-name'), acrylicDescription: t('sample.systembackdrops.acrylic-description'), acrylicThinName: t('sample.systembackdrops.acrylic-thin-name'), acrylicThinDescription: t('sample.systembackdrops.acrylic-thin-description'),
@@ -99,6 +102,9 @@ const Labels = computed(() => ({
   micaControllerDescription: t('sample.systembackdrops.mica-controller-description'), micaKindsIntro: t('sample.systembackdrops.mica-kinds-intro'), micaBaseName: t('sample.systembackdrops.mica-base-name'), micaBaseDescription: t('sample.systembackdrops.mica-base-description'), micaControllerAltName: t('sample.systembackdrops.mica-controller-alt-name'), micaControllerAltDescription: t('sample.systembackdrops.mica-controller-alt-description'),
   acrylicControllerDescription: t('sample.systembackdrops.acrylic-controller-description'), acrylicKindsIntro: t('sample.systembackdrops.acrylic-kinds-intro'), acrylicBaseName: t('sample.systembackdrops.acrylic-base-name'), acrylicBaseDescription: t('sample.systembackdrops.acrylic-base-description'), acrylicControllerThinName: t('sample.systembackdrops.acrylic-controller-thin-name'), acrylicControllerThinDescription: t('sample.systembackdrops.acrylic-controller-thin-description'), acrylicControllerNote: t('sample.systembackdrops.acrylic-controller-note')
 }))
+const [micaXaml, micaCSharp] = backdropTypesSource.split(/--- xaml|--- c#/).slice(1)
+const MicaOnlyXaml = galleryAcrylicEnabled ? '' : micaXaml.split('<!-- Acrylic -->')[0].trim()
+const MicaOnlyCSharp = galleryAcrylicEnabled ? '' : micaCSharp.split('bool TrySetDesktopAcrylicBackdrop')[0].trim()
 const FavoriteLabel = computed(() => t(isFavoriteState.value ? 'gallery.remove-favorite' : 'gallery.add-favorite'))
 const FavoriteGlyph = computed(() => isFavoriteState.value ? '\uE735' : '\uE734')
 const BuiltInOutput = ref('')
@@ -129,18 +135,19 @@ const outputForState = (state: SystemBackdropState) => {
   if (state.Status === 'HighContrast') return t('sample.systembackdrops.high-contrast')
   if (state.Status === 'Fallback') {
     const key = state.Reason && fallbackMessages[state.Reason]
-    return t(key || 'sample.systembackdrops.native-unavailable')
+    return t(key || (state.RequestedBackdrop?.Type === 'DesktopAcrylic' ? 'sample.systembackdrops.effect-unavailable' : 'sample.systembackdrops.native-unavailable'))
   }
   const material = appliedMaterial(state.AppliedBackdrop)
   return t('sample.systembackdrops.applied', { backdrop: t(`sample.systembackdrops.backdrop.${material}`) })
 }
 const samples = {
-  builtIn: { output: BuiltInOutput, allowed: ['Mica', 'MicaAlt', 'Acrylic', 'None'] },
+  builtIn: { output: BuiltInOutput, allowed: galleryAcrylicEnabled ? ['Mica', 'MicaAlt', 'Acrylic', 'None'] : ['Mica', 'MicaAlt', 'None'] },
   mica: { output: MicaOutput, allowed: ['Mica', 'MicaAlt', 'None'] },
   acrylic: { output: AcrylicOutput, allowed: ['Acrylic', 'AcrylicThin', 'None'] },
 } satisfies Record<string, { output: typeof BuiltInOutput; allowed: SampleBackdropType[] }>
 
 async function openSample(mode: keyof typeof samples) {
+  if (mode === 'acrylic' && !galleryAcrylicEnabled) return
   const { output, allowed } = samples[mode]
   try {
     const handle = await createSystemBackdropWindow({
@@ -149,14 +156,17 @@ async function openSample(mode: keyof typeof samples) {
       height: 480,
       theme: 'Default',
       adapter: createGalleryBackdropAdapter(),
-      backdrop: mode === 'acrylic' ? { Type: 'DesktopAcrylic', Kind: 'Base' } : { Type: 'Mica', Kind: 'Base' },
+      backdrop: createSampleBackdrop(mode === 'acrylic' ? 'Acrylic' : 'Mica', mode === 'builtIn'),
       mountContent: (element: HTMLElement, windowHandle: SystemBackdropWindowHandle) =>
-        mountSystemBackdropsWindow(element, windowHandle, allowed, i18n.locale),
+        mountSystemBackdropsWindow(element, windowHandle, allowed, i18n.locale, mode === 'builtIn'),
     })
     let unsubscribe: (() => void) | undefined
     unsubscribe = handle.Subscribe(state => {
-      output.value = outputForState(state)
-      if (state.Status === 'Closed' && unsubscribe) { unsubscribe(); outputSubscriptions.delete(unsubscribe) }
+      if (state.Status === 'Closed') {
+        if (unsubscribe) { unsubscribe(); outputSubscriptions.delete(unsubscribe) }
+        // Disposing the reload's previous connection does not close the popup.
+        setTimeout(() => { if (handle.Window?.closed) output.value = outputForState(state) }, 100)
+      } else output.value = outputForState(state)
     })
     if (handle.State.Status !== 'Closed') outputSubscriptions.add(unsubscribe)
   } catch (error) {

@@ -1,4 +1,5 @@
 export default {
+  'sample.systembackdrops.description-linux': 'Linux 版 Gallery 提供 Mica 和 Mica Alt 两种窗口背景。',
   'sample.systembackdrops.types-header': '背景类型',
   'sample.systembackdrops.mica-header': 'MicaController',
   'sample.systembackdrops.acrylic-header': 'DesktopAcrylicController',

@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { galleryAcrylicEnabled } from '../../utils/galleryMaterials'
 import { computed, inject, onBeforeUnmount, ref, type Ref } from 'vue'
 import { Button } from 'winuionweb'
 import ControlExample from '../../components/ControlExample.vue'
@@ -118,7 +119,7 @@ const refreshButtonLabel = computed(() => t('sample.pulltorefresh.request-refres
 
 // PullToRefreshPage.xaml.cs: the same ordered collections, 500/800ms timers,
 // and zero-based item counters. Display strings belong to the resource bundle.
-const controlKeys = ['acrylicbrush', 'colorpicker', 'navigationview', 'parallaxview', 'personpicture', 'pulltorefreshpage', 'ratingscontrol', 'revealbrush', 'treeview']
+const controlKeys = [...(galleryAcrylicEnabled ? ['acrylicbrush'] : []), 'colorpicker', 'navigationview', 'parallaxview', 'personpicture', 'pulltorefreshpage', 'ratingscontrol', 'revealbrush', 'treeview']
 const friendKeys = ['mike', 'ben', 'barbra', 'claire', 'justin', 'shawn', 'drew', 'lili']
 const items1 = ref(controlKeys.map(key => t(`sample.pulltorefresh.control.${key}`)))
 const items2 = ref(friendKeys.map(key => t(`sample.pulltorefresh.friend.${key}`)))
