@@ -2491,4 +2491,12 @@ export default {
   ,"sample.iconelement.monochrome": "Monochrome"
   ,"sample.iconelement.accept": "Accept",
   "sample.animatedicon.copy-feedback": "Copy",
+  "settings.libraries.title": "Open-source libraries used by this project",
+  "settings.libraries.source": "Source code",
+  "settings.libraries.controls": "WinUI control library",
+  "settings.libraries.vue": "Component runtime",
+  "settings.libraries.router": "Page navigation",
+  "settings.libraries.icons": "Fluent icon assets",
+  "settings.libraries.math": "Math conversion for RichEditBox",
+  "settings.libraries.rtf": "RTF support for RichEditBox",
 };

@@ -113,6 +113,19 @@
                     <HyperlinkButton NavigateUri="https://qm.qq.com/q/UPnTGW164m" TargetName="_blank" HorizontalAlignment="Left" Content="{x:Bind QQGroupLabel, Mode=OneWay}" />
                     <HyperlinkButton NavigateUri="https://discord.gg/4NScc8sEzw" TargetName="_blank" HorizontalAlignment="Left" Content="{x:Bind DiscordGroupLabel, Mode=OneWay}" />
                   </StackPanel>
+                  <Border class="about-divider" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                  <Expander class="about-libraries" :Header="t('settings.libraries.title')" :IsExpanded="false"
+                    HorizontalAlignment="Stretch" MinHeight="44">
+                    <Expander.Content>
+                      <StackPanel Orientation="Vertical" Spacing="4" HorizontalAlignment="Stretch">
+                        <SettingsCard v-for="library in aboutLibraries" :key="library.name"
+                          :Header="library.name" :Description="'MIT · ' + t(library.role)">
+                          <HyperlinkButton :NavigateUri="library.source" TargetName="_blank"
+                            :Content="t('settings.libraries.source')" :aria-label="library.name + ' · ' + t('settings.libraries.source')" />
+                        </SettingsCard>
+                      </StackPanel>
+                    </Expander.Content>
+                  </Expander>
                 </StackPanel>
               </Expander.Content>
             </Expander>
@@ -175,6 +188,14 @@ const PageTransitionDescription = computed(() => t('text.animation-style-when-sw
 const NavigationPanePositionLabel = computed(() => t('text.navigation-pane-position'));
 const NavigationPanePositionDescription = computed(() => t('text.select-the-navigation-bar-position'));
 const AboutLabel = computed(() => t('text.about'));
+const aboutLibraries = [
+  { name: 'WinUI on Web', role: 'settings.libraries.controls', source: 'https://github.com/Furry-Xiyi/WinUIonWeb' },
+  { name: 'Vue', role: 'settings.libraries.vue', source: 'https://github.com/vuejs/core' },
+  { name: 'Vue Router', role: 'settings.libraries.router', source: 'https://github.com/vuejs/router' },
+  { name: 'Fluent System Icons', role: 'settings.libraries.icons', source: 'https://github.com/microsoft/fluentui-system-icons/tree/e4d15eae757a9b04c9b22186c0b1806f7a7134cc' },
+  { name: 'MathLive', role: 'settings.libraries.math', source: 'https://github.com/arnog/mathlive' },
+  { name: 'rtf.js', role: 'settings.libraries.rtf', source: 'https://github.com/tbluemel/rtf.js' },
+];
 const themeOptions = ['system', 'light', 'dark'];
 const materialOptions = ['mica', 'acrylic', 'acrylic-thin'];
 const NavigationTransitionInfoOptions = [
@@ -355,6 +376,8 @@ const openRepository = () => {
   align-items: stretch;
   text-align: left;
 }
+
+.about-libraries { width: 100%; min-width: 0; }
 
 .about-content :deep(.win-text-block) {
   max-width: 100%;

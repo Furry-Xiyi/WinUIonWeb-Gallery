@@ -2491,4 +2491,12 @@ export default {
   ,"sample.iconelement.monochrome": "单色"
   ,"sample.iconelement.accept": "接受",
   "sample.animatedicon.copy-feedback": "复制",
+  "settings.libraries.title": "项目使用的开源库",
+  "settings.libraries.source": "源代码",
+  "settings.libraries.controls": "WinUI 控件库",
+  "settings.libraries.vue": "组件运行框架",
+  "settings.libraries.router": "页面路由",
+  "settings.libraries.icons": "Fluent 图标资源",
+  "settings.libraries.math": "RichEditBox 公式转换",
+  "settings.libraries.rtf": "RichEditBox 富文本支持",
 };
