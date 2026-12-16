@@ -68,6 +68,7 @@ function bridgeFor(owner: Window | null | undefined): DesktopBackdropBridge | un
   catch { return undefined }
 }
 type WallpaperBridge = {
+  CompositorMotion?: boolean
   Read(theme: 'Light' | 'Dark', revision?: string): Promise<(Omit<MicaWallpaperFrame, 'Image'> & { Image?: string }) | null>
   SubscribeGeometry?(listener: (geometry: NonNullable<MicaWallpaperFrame['Geometry']>) => void): () => void
   Subscribe(listener: () => void): () => void
@@ -290,6 +291,7 @@ export function createGalleryBackdropAdapter(owner: Window = window, inlinePrevi
       },
     }
     return createWallpaperMicaHostAdapter(platformAdapter, {
+      CompositorMotion: wallpaperBridgeFor(owner)?.CompositorMotion === true,
       Read: (target, theme) => readWallpaper(target.Content.ownerDocument.defaultView ?? owner, theme),
       SubscribeGeometry: (target, notify) => subscribeDocument(target, host => wallpaperBridgeFor(host)?.SubscribeGeometry?.(notify)),
       Subscribe: (target, notify) => subscribeDocument(target, host => {
