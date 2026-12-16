@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Furry-Xiyi/WinUIonWeb
-          ref: 1c4cdb5f43ad12526b333f62fa8b6a6e3097ef60
+          ref: 82874128ad80dfb5a192e9ccadcf34190b0bbc92
           token: ${{ secrets.WINUI_ON_WEB_LIBRARY_TOKEN || github.token }}
           path: WinUIonWeb
           persist-credentials: false
