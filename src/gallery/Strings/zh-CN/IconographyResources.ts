@@ -32,5 +32,15 @@ export default {
   "iconography.symbolXaml": "SymbolIcon XAML",
   "iconography.symbolCsharp": "SymbolIcon C#",
   "iconography.copyError": "无法复制：{reason}",
-  "iconography.download": "已请求下载 SVG。"
+  "iconography.download": "已请求下载 SVG。",
+  "iconography.fullDescription": "在同一图标库浏览全量 Fluent System Icons，或切换到原 WinUI 兼容码位。",
+  "iconography.showLegacy": "WinUI 兼容码位",
+  "iconography.showFull": "Fluent System Icons",
+  "iconography.variant": "尺寸和样式",
+  "iconography.svgFile": "SVG 文件",
+  "iconography.style.regular": "线框",
+  "iconography.style.filled": "填充",
+  "iconography.style.light": "细线",
+  "iconography.style.color": "彩色",
+  "iconography.style.resizable": "可缩放",
 };

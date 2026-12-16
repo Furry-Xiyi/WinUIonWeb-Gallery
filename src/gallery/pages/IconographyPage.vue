@@ -9,7 +9,11 @@
               NavigateUri="https://github.com/Furry-Xiyi/WinUIonWeb/issues/new" />
           </InfoBar.ActionButton>
         </InfoBar>
-        <p class="description">{{ t('iconography.description') }}</p>
+        <div class="description iconography-description-row">
+          <TextBlock :Text="t(legacy ? 'iconography.description' : 'iconography.fullDescription')" TextWrapping="Wrap" />
+          <HyperlinkButton :Content="t(legacy ? 'iconography.showFull' : 'iconography.showLegacy')"
+            @Click="switchCatalog" />
+        </div>
         <Grid class="icon-page-grid" RowSpacing="8">
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
               <AutoSuggestBox
@@ -28,13 +32,14 @@
               <ColumnDefinition Width="334" />
             </Grid.ColumnDefinitions>
             <VirtualizingUniformGrid Grid.Column="0" class="icons-grid" :aria-label="t('iconography.icons')" :items="filteredIcons"
-              :item-key="iconKey" :item-label="iconLabel" :selected-key="selectedIcon.code"
+              :item-key="iconKey" :item-label="iconLabel" :selected-key="selectedIcon.key"
               :item-width="96" :item-height="96" :gap="8" :padding="16" @select="selectedIcon = $event">
               <template #default="{ item }">
                 <Grid class="icon-card" Width="96" Height="96" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}">
                   <!-- Fixed 28×28 Viewbox from the XAML; no per-tile measurement is needed for a fixed-size FontIcon. -->
                   <div class="icon-glyph">
-                    <FontIcon FontSize="28" IsTextScaleFactorEnabled="False" FontFamily="{StaticResource SymbolThemeFontFamily}" :Glyph="item.character" />
+                    <FontIcon v-if="item.character" FontSize="28" IsTextScaleFactorEnabled="False" :FontFamily="item.family" :Glyph="item.character" />
+                    <Image v-else-if="item.vector" :Source="imageSource(item.vector)" Width="28" Height="28" Stretch="Uniform" class="fluent-atlas-image" aria-hidden="true" />
                   </div>
                   <TextBlock class="icon-name" :Text="item.name" Margin="8,0,8,8" VerticalAlignment="Bottom" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </Grid>
@@ -45,9 +50,13 @@
 
                   <StackPanel class="icon-details" Margin="16,16,8,16" Spacing="2">
                     <div class="preview-row">
-                      <CopyButton v-if="selectedIcon.character" class="preview-box" :icon-size="48" :label="t('iconography.copyGlyph')" Padding="8" :text="selectedIcon.character" :copied-message="t('iconography.glyphCopied')"
+                      <CopyButton v-if="activeIcon.character || previewSvg" class="preview-box" :icon-size="48"
+                        :label="t(activeIcon.character ? 'iconography.copyGlyph' : 'iconography.copySvg')" Padding="8"
+                        :text="activeIcon.character || previewSvg"
+                        :copied-message="t(activeIcon.character ? 'iconography.glyphCopied' : 'iconography.svgCopied')"
                         Background="{ThemeResource ControlFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" @feedback="status = $event">
-                        <FontIcon FontSize="48" IsTextScaleFactorEnabled="False" :Glyph="selectedIcon.character" />
+                        <FontIcon v-if="activeIcon.character" FontSize="48" IsTextScaleFactorEnabled="False" :FontFamily="activeIcon.family" :Glyph="activeIcon.character" />
+                        <Image v-else :Source="imageSource(activeIcon.vector)" Width="48" Height="48" Stretch="Uniform" class="fluent-atlas-image" aria-hidden="true" />
                       </CopyButton>
                       <div v-else class="preview-box preview-unavailable" aria-hidden="true">—</div>
                       <div class="preview-notes">
@@ -55,7 +64,9 @@
                           <FontIcon FontSize="12" Glyph="&#xE7BA;" Foreground="{ThemeResource SystemFillColorCautionBrush}" aria-hidden="true" />
                           <TextBlock :Text="t('iconography.fluentOnly')" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                         </div>
-                        <TextBlock v-if="!selectedIcon.character" :Text="t('iconography.missingGlyph')" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ComboBox v-if="selectedIcon.variants?.length > 1" :ItemsSource="variantOptions"
+                          :SelectedIndex="variantIndex" :aria-label="t('iconography.variant')" @SelectionChanged="chooseVariant" />
+                        <TextBlock v-if="legacy && !activeIcon.character" :Text="t('iconography.missingGlyph')" FontSize="12" TextWrapping="Wrap" />
                       </div>
                     </div>
 
@@ -94,7 +105,7 @@
                       </div>
                     </div>
 
-                    <small v-if="coverage[selectedIcon.code]" class="source-name">{{ t('iconography.source', { name: coverage[selectedIcon.code] }) }}</small>
+                    <small v-if="activeIcon.source" class="source-name">{{ t('iconography.source', { name: activeIcon.source }) }}</small>
                     <div v-if="!selectedIcon.tags || selectedIcon.tags.length === 0" class="detail-section">
                       <div class="no-tags">{{ t('iconography.noTags') }}</div>
                     </div>
@@ -113,7 +124,7 @@
 
 <script setup>
 import { writeClipboardText, saveDownload } from 'winuionweb/system'
-import { ref, shallowRef, computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'winuionweb/runtime';
 const { t } = useI18n();
 import { AutoSuggestBox } from 'winuionweb';
@@ -126,7 +137,7 @@ import iconsData from '../samples/Iconography/IconsData.json';
 import coverage from '../samples/Iconography/FluentIconCoverage.json';
 
 import CopyButton from '../components/CopyButton.vue';
-import { Button, HyperlinkButton, InfoBar } from 'winuionweb';
+import { Button, ComboBox, HyperlinkButton, Image, InfoBar } from 'winuionweb';
 import { Grid } from 'winuionweb';
 import { RowDefinition } from 'winuionweb';
 import { ColumnDefinition } from 'winuionweb';
@@ -138,42 +149,37 @@ import { MenuFlyoutItem } from 'winuionweb/runtime';
 import SampleCodePresenter from '../../components/SampleCodePresenter.vue';
 import { symbolGlyphs } from 'winuionweb/runtime';
 import outlines from '../samples/Iconography/FluentOutlines.json';
+import { useFluentIconography } from '../iconography/useFluentIconography';
 
-// microsoft/WinUI-Gallery 07ff476140efb9ed8de5e4778160b34d8bbf358f
-const allIcons = iconsData.map(({ Name: name, Code: code, Tags: tags, IsSegoeFluentOnly: fluentOnly }) => ({
-  name, code, tags: tags ?? [], fluentOnly,
-  character: coverage[code] ? String.fromCodePoint(parseInt(code, 16)) : '',
-  textGlyph: '&#x' + code + ';', codeGlyph: '\\u' + code
-}));
-const searchText = ref('');
-const status = ref('');
-const filteredIcons = computed(() => {
-  const terms = searchText.value.toLowerCase().split(/\s+/).filter(Boolean);
-  return terms.length ? allIcons.filter(icon => terms.every(term =>
-    [icon.code, icon.name, ...icon.tags].some(value => value?.toLowerCase().includes(term)))) : allIcons;
-});
-const selectedIcon = shallowRef(allIcons[0]);
-const iconKey = item => item.code;
+const {
+  legacy, searchText, status, filteredIcons, selectedIcon, activeIcon, switchCatalog,
+  variantOptions, variantIndex, chooseVariant, imageSource, previewSvg, atlasSvg,
+} = useFluentIconography(iconsData, coverage, t);
+const iconKey = item => item.key;
 const iconLabel = item => item.name;
 const { pageTheme } = createPageState('iconography');
-watch(filteredIcons, items => {
-  if (items.length) selectedIcon.value = items[0];
-  status.value = t(items.length === 0 ? 'iconography.empty' : items.length === 1 ? 'iconography.one' : 'iconography.found', { count: items.length });
-});
 const fields = computed(() => {
-  const { name, textGlyph, codeGlyph } = selectedIcon.value;
-  const rows = [
-    ['iconography.iconName', name, 'Inline'], ['iconography.textGlyph', textGlyph, 'Inline'], ['iconography.codeGlyph', codeGlyph, 'CSharp'],
-    ['iconography.fontXaml', '<FontIcon Glyph="' + textGlyph + '" />', 'XAML'],
-    ['iconography.fontCsharp', 'FontIcon icon = new FontIcon();\nicon.Glyph = "' + codeGlyph + '";', 'CSharp']
-  ];
-  if (Object.hasOwn(symbolGlyphs, name)) rows.push(
+  const { name, textGlyph, codeGlyph, family, character, vector } = activeIcon.value;
+  const rows = [['iconography.iconName', name, 'Inline']];
+  if (character || legacy.value) {
+    const familyXaml = legacy.value ? '' : ' FontFamily="' + family + '"';
+    const familyCs = legacy.value ? '' : '\nicon.FontFamily = new FontFamily("' + family + '");';
+    rows.push(
+      ['iconography.textGlyph', textGlyph, 'Inline'], ['iconography.codeGlyph', codeGlyph, 'CSharp'],
+      ['iconography.fontXaml', '<FontIcon' + familyXaml + ' Glyph="' + textGlyph + '" />', 'XAML'],
+      ['iconography.fontCsharp', 'FontIcon icon = new FontIcon();\nicon.Glyph = "' + codeGlyph + '";' + familyCs, 'CSharp'],
+    );
+  } else if (vector) {
+    rows.push(['iconography.svgFile', name + '.svg', 'Inline']);
+  }
+  if (legacy.value && Object.hasOwn(symbolGlyphs, name)) rows.push(
     ['iconography.symbolXaml', '<SymbolIcon Symbol="' + name + '" />', 'XAML'],
-    ['iconography.symbolCsharp', 'SymbolIcon icon = new SymbolIcon();\nicon.Symbol = Symbol.' + name + ';', 'CSharp']
+    ['iconography.symbolCsharp', 'SymbolIcon icon = new SymbolIcon();\nicon.Symbol = Symbol.' + name + ';', 'CSharp'],
   );
   return rows.map(([key, value, type]) => ({ key, label: t(key), value, type }));
 });
 const svg = computed(() => {
+  if (!legacy.value) return atlasSvg.value;
   const outline = outlines[selectedIcon.value.code];
   return outline ? '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="' + outline.viewBox + '">\n  <path fill="currentColor" fill-rule="nonzero" d="' + outline.d + '" />\n</svg>' : '';
 });
@@ -198,6 +204,9 @@ function saveSvg() {
 .icon-gallery-container { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100%; min-height: 0; }
 .icon-mapping-notice { margin-top: 12px; min-width: 0; }
 .description { margin: 12px 0 0; font-size: 14px; line-height: 20px; }
+.iconography-description-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.iconography-description-row :deep(.win-text-block) { flex: 1 1 240px; }
+.fluent-atlas-image { object-fit: contain; }
 .icon-page-grid { display: grid; grid-template-rows: auto minmax(0,1fr); row-gap: 8px; min-height: 0; }
 .search-box { width: 304px; margin-top: 16px; }
 .theme-listener { min-height: 0; min-width: 0; }

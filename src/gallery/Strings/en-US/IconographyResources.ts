@@ -32,5 +32,15 @@ export default {
   "iconography.symbolXaml": "SymbolIcon XAML",
   "iconography.symbolCsharp": "SymbolIcon C#",
   "iconography.copyError": "Could not copy: {reason}",
-  "iconography.download": "SVG download requested."
+  "iconography.download": "SVG download requested.",
+  "iconography.fullDescription": "Browse the full Fluent System Icons collection or use the original WinUI code points in the same gallery.",
+  "iconography.showLegacy": "WinUI compatibility",
+  "iconography.showFull": "Fluent System Icons",
+  "iconography.variant": "Size and style",
+  "iconography.svgFile": "SVG file",
+  "iconography.style.regular": "Regular",
+  "iconography.style.filled": "Filled",
+  "iconography.style.light": "Light",
+  "iconography.style.color": "Color",
+  "iconography.style.resizable": "Resizable",
 };
